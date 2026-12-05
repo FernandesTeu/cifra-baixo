@@ -1179,6 +1179,17 @@ function splitToFit(b, T){ // quebra um bloco grande em pedaços que cabem na le
   if (chunk.length) out.push(mk(chunk, !out.length));
   return out;
 }
+function partialFit(curBs, b, T){ // maior começo do bloco b que ainda cabe na página junto com curBs
+  const pairs = []; for (let i = 0; i < b.lines.length; i++) { if (b.lines[i].k === 'chord' && b.lines[i+1] && b.lines[i+1].k === 'text') { pairs.push([b.lines[i], b.lines[i+1]]); i++; } else pairs.push([b.lines[i]]); }
+  let head = [], n = 0;
+  for (const pr of pairs) {
+    const tryL = head.concat(pr);
+    if (bestFit(curBs.concat({ ...b, lines: tryL }), T).f < T) break;
+    head = tryL; n += pr.length;
+  }
+  if (!head.length || n >= b.lines.length) return null;
+  return { head: { ...b, lines: head }, rest: { ...b, lines: b.lines.slice(n), label: '', note: '', _off: (b._off || 0) + n } };
+}
 function splitBsAt(bs, T){ // divide os blocos em páginas que cabem na letra T
   const out = []; let cur = [];
   for (const b of bs) for (const piece of (bestFit([b], T).f >= T ? [b] : splitToFit(b, T))) {
@@ -1236,49 +1247,39 @@ function buildPages(){
     let T = Math.min(minRead, wMax);
     if (fontPref) { T = fontPref; if (fontPref > wMax) blocks = blocks.map(b => wrapBlock(b, Math.floor(boxW / (fontPref * 0.605)))); }
     else if (T < 13) { T = 13; blocks = blocks.map(b => wrapBlock(b, Math.floor(boxW / (13 * 0.605)))); } // linhas longas demais: quebra em vez de encolher
-    // grupos: refrão (com a continuação dele) sempre sozinho; o resto junta enquanto couber
-    let units = [];
-    blocks.forEach((b, bi) => {
-      const ch = isChorus(b), last = units[units.length - 1];
-      if (last && last.ch && ch && !b.label) last.bs.push(b); else units.push({ ch, bs: [b], bi });
-    });
-    { // o que não cabe vai para a página seguinte
-      const out = [];
-      for (const u of units) {
-        if (bestFit(u.bs, T).f >= T) { out.push(u); continue; }
-        let cur = [];
-        for (const b of u.bs) {
-          for (const piece of (bestFit([b], T).f >= T ? [b] : splitToFit(b, T))) {
-            if (cur.length && bestFit(cur.concat(piece), T).f < T) { out.push({ ch: u.ch, bs: cur, bi: u.bi }); cur = []; }
-            cur.push(piece);
-          }
-        }
-        if (cur.length) out.push({ ch: u.ch, bs: cur, bi: u.bi });
-      }
-      units = out;
-    }
-    const groups = [];
-    for (const u of units) {
-      const g = groups[groups.length - 1];
-      if (!u.ch && g && !g.ch) {
-        const tryBs = g.bs.concat(u.bs);
-        if (bestFit(tryBs, T).f >= T) { g.bs = tryBs; continue; }
-      }
-      groups.push({ ch: u.ch, bs: u.bs.slice(), bi: u.bi });
-    }
-    // tamanho de letra escolhido para uma página específica
+    // páginas em sequência: o refrão (com a continuação) fica sozinho; o resto junta enquanto couber.
+    // Página com tamanho próprio: o que sobra vai para a próxima; se diminuir, puxa conteúdo da próxima.
     const pf = s.pageFonts || {}, pages = [];
-    for (const g of groups) {
-      const key = g.bi + '.' + (g.bs[0]._off || 0), o = +pf[key] || 0;
-      if (!o) { pages.push({ ...g, key, o: 0 }); continue; }
-      let bs = g.bs; const wM = Math.floor(boxW / (longestOf(bs) * 0.605) * 2) / 2;
-      if (o > wM) bs = bs.map(b => wrapBlock(b, Math.floor(boxW / (o * 0.605))));
-      const prev = fontPref; fontPref = o;
-      const parts = bestFit(bs, o).f >= o ? [bs] : splitBsAt(bs, o);
-      fontPref = prev;
-      parts.forEach((bb, n) => pages.push({ ch: g.ch, bs: bb, bi: g.bi, key: n ? key + '+' + n : key, okey: key, o }));
+    const q = blocks.map((b, bi) => ({ b: { ...b, _off: b._off || 0 }, bi, ch: isChorus(b) }));
+    let uid = 0; q.forEach((it, i) => { const pv = q[i - 1]; it.u = (pv && pv.ch && it.ch && !it.b.label) ? pv.u : ++uid; });
+    let guard = 0;
+    while (q.length && guard++ < 2000) {
+      const first = q[0], key = first.bi + '.' + (first.b._off || 0), o = +pf[key] || 0, PT = o || T;
+      const prevFP = fontPref; if (o) fontPref = o;
+      const C = Math.floor(boxW / (PT * 0.605));
+      const prep = it => (o && longestOf([it.b]) > C) ? { ...it, b: wrapBlock(it.b, C) } : it;
+      const cur = [];
+      while (q.length) {
+        const it = prep(q[0]);
+        if (cur.length && !(it.ch ? (cur[0].ch && it.u === cur[0].u) : !cur[0].ch)) break;
+        const bs = cur.map(x => x.b);
+        if (bestFit(bs.concat(it.b), PT).f >= PT) { cur.push(it); q.shift(); continue; }
+        if (!cur.length) { // nem sozinho cabe: divide o bloco
+          const pieces = splitToFit(it.b, PT);
+          q.shift(); q.unshift(...pieces.map(pb => ({ ...it, b: pb })));
+          cur.push(q.shift()); continue;
+        }
+        if (o) { // página com tamanho próprio: aproveita o espaço com parte do próximo bloco
+          const part = partialFit(bs, it.b, PT);
+          if (part) { q.shift(); q.unshift({ ...it, b: part.rest }); cur.push({ ...it, b: part.head }); }
+        }
+        break;
+      }
+      fontPref = prevFP;
+      if (!cur.length) cur.push(q.shift());
+      pages.push({ bs: cur.map(x => x.b), bi: first.bi, key, o, ch: cur[0].ch });
     }
-    pages.forEach((g, gi) => rpages.push({ id, si, title: s.title, bs: g.bs, bi: g.bi, pi: gi, pn: pages.length, T, key: g.okey || g.key, o: g.o }));
+    pages.forEach((g, gi) => rpages.push({ id, si, title: s.title, bs: g.bs, bi: g.bi, pi: gi, pn: pages.length, T, key: g.key, o: g.o }));
   });
   for (const pg of rpages) {
     fontPref = pg.o || songFont(pg.id);
