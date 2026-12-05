@@ -241,7 +241,7 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js"></script>
 <script>
-{
+(function () {
 const $ = s => document.querySelector(s);
 const src = $('#src'), pagesEl = $('#pages'), msg = $('#msg'), info = $('#info'), fitSel = $('#fit');
 const SAMPLE = `MINHA MÚSICA DE EXEMPLO – Tom: G
@@ -1265,7 +1265,7 @@ initStore();
   try { downloads = await window.claude?.use?.('downloads'); } catch (e) { downloads = null; }
   if (!downloads) $('#save').title = 'Baixar só funciona no navegador ou no computador';
 })();
-}
+})();
 </script>
 </body>
 </html>

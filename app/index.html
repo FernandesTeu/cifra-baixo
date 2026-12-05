@@ -250,7 +250,7 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 <script src="lib/pdf.min.js"></script>
 <script src="lib/pdf.worker.min.js"></script>
 <script>
-{
+(function () {
 const $ = s => document.querySelector(s);
 const src = $('#src'), pagesEl = $('#pages'), msg = $('#msg'), info = $('#info'), fitSel = $('#fit');
 const SAMPLE = `MINHA MÚSICA DE EXEMPLO – Tom: G
@@ -1291,7 +1291,7 @@ render(); renderRep();
 nameIn.value = currentId ? songs.get(currentId).title : songTitle(src.value);
 initStore();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
-}
+})();
 </script>
 </body>
 </html>
