@@ -31,10 +31,10 @@ O iPad não roda o app direto de um zip. A pasta precisa estar num endereço htt
 - **Abrir revista:** mostra o repertório em páginas. Passe o dedo para trocar de página. **A− / A+** mudam o tamanho da letra.
 - **Baixar PDF:** abre o menu de compartilhar, onde dá para escolher "Salvar em Arquivos", AirDrop e outros destinos.
 
-## 4. Backup (importante)
-- **Exportar backup** gera um arquivo `.json` com todas as músicas e a ordem do repertório. Salve em Arquivos ou no iCloud Drive.
-- **Importar backup** lê esse arquivo e restaura as músicas. Também serve para passar o repertório para outro aparelho.
-- Se você **apagar o ícone** do app, o iPad apaga junto os dados dele. Antes disso, exporte um backup.
+## 4. Compartilhar o repertório e fazer backup
+- **Compartilhar repertório** (no quadro do repertório) gera um arquivo `.json` com todas as músicas, na ordem, com as marcações e os comentários. No iPad, abre o menu de compartilhar: escolha **Mail**, WhatsApp ou **Salvar em Arquivos**.
+- Quem recebe salva o arquivo em Arquivos, abre o app e toca em **Importar repertório**. Ele escolhe entre **substituir** o repertório dele ou **adicionar ao final**.
+- O mesmo arquivo serve de **backup**: guarde uma cópia no iCloud Drive. Se você **apagar o ícone** do app, o iPad apaga junto os dados dele.
 
 ## 5. Publicar uma versão nova
 1. Troque os arquivos no Netlify ou no GitHub.

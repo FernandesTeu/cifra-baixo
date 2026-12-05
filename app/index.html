@@ -57,9 +57,6 @@ button,select,textarea,input{font:inherit;color:inherit}
     <div class="seg" role="group" aria-label="Acordes"><button id="mBaixo" aria-pressed="true">Baixo</button><button id="mOrig" aria-pressed="false">Original</button></div>
     <button class="btn" id="copy">Copiar texto</button>
     <button class="btn pri" id="save">Baixar PDF</button>
-    <button class="btn" id="exp">Exportar backup</button>
-    <label class="btn" for="imp">Importar backup</label>
-    <input id="imp" type="file" accept=".json,application/json" hidden>
   </div>
 </header>
 <div id="msg" role="status"></div>
@@ -86,6 +83,11 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .sheet{background:#fff;border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.05),0 8px 28px -10px rgba(0,0,0,.35);aspect-ratio:842/595;overflow:hidden}
 .sheet svg{display:block;width:100%;height:100%}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.shrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.impask{margin-top:10px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:grid;gap:10px}
+.impask[hidden]{display:none}
+.impask p{margin:0;font-size:15px}
+.impask .r{display:flex;flex-wrap:wrap;gap:8px}
 .addrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .addrow input{flex:1 1 180px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font-size:16px}
 .replist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -126,6 +128,12 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
         <button class="btn" id="newSong">Nova cifra</button>
       </div>
       <ol class="replist" id="repList"></ol>
+      <div class="shrow">
+        <button class="btn" id="shareRep">Compartilhar repertório</button>
+        <label class="btn" for="impRep">Importar repertório</label>
+        <input id="impRep" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="impask" id="impAsk" hidden></div>
       <p class="hint" id="repNote">Cada música entra na ordem da lista. Na revista, cada parte vira uma página; ao fim de uma música, a próxima começa.</p>
     </section>
   </div>
@@ -669,6 +677,52 @@ src.addEventListener('keydown', e => {
 });
 slash.addEventListener('pointerdown', e => { e.preventDefault(); const it = e.target.closest('.si'); if (it) slPick(+it.dataset.i); });
 
+/* ---------- compartilhar / importar repertório ---------- */
+$('#shareRep').addEventListener('click', async () => {
+  fixOrder();
+  if (!order.length) return say('O repertório está vazio. Adicione músicas antes de compartilhar.');
+  const d = new Date(), p = n => String(n).padStart(2, '0'), dt = `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}`;
+  const data = JSON.stringify({ app: 'cifra-baixo', tipo: 'repertorio', versao: 2, exportado: d.toISOString(), ordem: order, musicas: order.map(id => ({ id, ...songs.get(id) })) }, null, 1);
+  const name = `Repertorio ${dt} (${order.length} musica${order.length > 1 ? 's' : ''}).json`;
+  const txt = `Repertório com ${order.length} música${order.length > 1 ? 's' : ''}: ${order.map(id => songs.get(id).title).join(', ')}.\n\nPara usar: salve este arquivo, abra o app Cifra para baixo e toque em “Importar repertório”.`;
+  const r = await saveFile(name, data, 'application/json', txt);
+  if (r === 'shared') say('Repertório compartilhado.');
+  else if (r === 'saved') say('Arquivo do repertório salvo. Envie esse arquivo por e-mail ou WhatsApp para quem vai tocar com você.');
+  else if (r !== 'cancel') say(r);
+});
+let pendingImp = null;
+const impAsk = $('#impAsk');
+function closeImp(){ pendingImp = null; impAsk.hidden = true; impAsk.innerHTML = ''; }
+$('#impRep').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let list = [], ord = [];
+  try {
+    const o = JSON.parse(await f.text());
+    list = (Array.isArray(o.musicas) ? o.musicas : []).filter(m => m && typeof m.text === 'string');
+    ord = Array.isArray(o.ordem) ? o.ordem : [];
+  } catch (err) { return say('Esse arquivo não é um repertório válido.'); }
+  if (!list.length) return say('Nenhuma música encontrada nesse arquivo.');
+  list.sort((a, b) => { const ia = ord.indexOf(a.id), ib = ord.indexOf(b.id); return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib); });
+  pendingImp = list;
+  impAsk.innerHTML = `<p><b>${list.length} música${list.length > 1 ? 's' : ''}</b> no arquivo: ${esc(list.map(m => String(m.title || 'Sem nome')).join(', '))}.</p>`
+    + (order.length ? `<p>O que fazer com o seu repertório atual (${order.length} música${order.length > 1 ? 's' : ''})?</p><div class="r"><button class="btn pri" data-imp="replace">Substituir pelo do arquivo</button><button class="btn" data-imp="append">Adicionar ao final</button><button class="btn" data-imp="cancel">Cancelar</button></div>`
+      : `<div class="r"><button class="btn pri" data-imp="replace">Importar</button><button class="btn" data-imp="cancel">Cancelar</button></div>`);
+  impAsk.hidden = false; impAsk.scrollIntoView({ block: 'nearest' });
+});
+impAsk.addEventListener('click', e => {
+  const b = e.target.closest('button[data-imp]'); if (!b || !pendingImp) return;
+  const mode = b.dataset.imp, list = pendingImp; closeImp();
+  if (mode === 'cancel') return;
+  if (mode === 'replace') { for (const id of order.slice()) { songs.delete(id); persistDelete(id); } order = []; currentId = null; }
+  for (const m of list) {
+    let id = typeof m.id === 'string' && /^[\w.:-]{1,60}$/.test(m.id) ? m.id : uidGen();
+    if (songs.has(id)) id = uidGen();
+    songs.set(id, { title: String(m.title || 'Sem nome').slice(0, 80), text: m.text, updated: Date.now() });
+    order.push(id); persistSong(id);
+  }
+  persistOrder(); saveEditor(); renderRep();
+  say(`Importei ${list.length} música${list.length > 1 ? 's' : ''}${mode === 'replace' ? ', no lugar do repertório anterior' : ', no final do repertório'}. Toque em Abrir revista.`);
+});
 /* ---------- editor para cifrar ---------- */
 const SH = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], FL = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const NI = n => { const i = SH.indexOf(n); return i >= 0 ? i : FL.indexOf(n); };
@@ -953,11 +1007,13 @@ function fileName(){
 }
 const say = t => { msg.textContent = t; clearTimeout(say.t); say.t = setTimeout(() => msg.textContent = '', 7000); };
 
-async function saveFile(name, data, mime){
+let downloads = null;
+// salvar/compartilhar arquivo: 'saved' | 'shared' | 'cancel' | mensagem de erro
+async function saveFile(name, data, mime, shareText){
   const blob = new Blob([data], { type: mime });
   try {
     const file = new File([blob], name, { type: mime });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return 'shared'; }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share(shareText ? { files: [file], title: name, text: shareText } : { files: [file], title: name }); return 'shared'; }
   } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -966,9 +1022,9 @@ async function saveFile(name, data, mime){
 }
 $('#save').addEventListener('click', async () => {
   if (!current || !src.value.trim()) return say('Cole uma cifra primeiro.');
-  if (!window.jspdf) return say('O gerador de PDF não carregou. Recarregue o app.');
+  if (!window.jspdf) return say('O gerador de PDF não carregou. Recarregue a página.');
   const r = await saveFile(fileName(), buildPdf(), 'application/pdf');
-  say(r === 'cancel' ? 'Cancelado.' : r === 'shared' ? 'Escolha “Salvar em Arquivos” ou outro destino.' : 'PDF gerado.');
+  say(r === 'cancel' ? 'Cancelado.' : r === 'shared' ? 'Escolha “Salvar em Arquivos” ou outro destino.' : r === 'saved' ? 'PDF salvo.' : r);
 });
 $('#copy').addEventListener('click', async () => {
   const s = parse(src.value);
@@ -1074,33 +1130,6 @@ async function initStore(){
   if (cur && songs.has(cur)) { currentId = cur; nameIn.value = songs.get(cur).title; }
   renderRep();
 }
-// backup em arquivo .json
-$('#exp').addEventListener('click', async () => {
-  fixOrder();
-  if (!order.length) return say('O repertório está vazio.');
-  const data = JSON.stringify({ app: 'cifra-baixo', versao: 1, exportado: new Date().toISOString(), ordem: order, musicas: order.map(id => ({ id, ...songs.get(id) })) }, null, 1);
-  const d = new Date(), p = n => String(n).padStart(2, '0');
-  const r = await saveFile(`repertorio ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`, data, 'application/json');
-  if (r !== 'cancel') say('Backup gerado com ' + order.length + ' música' + (order.length > 1 ? 's' : '') + '.');
-});
-$('#imp').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    const o = JSON.parse(await f.text());
-    const list = Array.isArray(o.musicas) ? o.musicas : [];
-    let n = 0;
-    for (const m of list) {
-      if (!m || typeof m.text !== 'string') continue;
-      const id = typeof m.id === 'string' && /^[\w.-]{1,60}$/.test(m.id) ? m.id : uidGen();
-      const isNew = !songs.has(id);
-      songs.set(id, { title: String(m.title || 'Sem nome').slice(0, 80), text: m.text, updated: m.updated || Date.now() });
-      if (isNew) order.push(id);
-      persistSong(id); n++;
-    }
-    fixOrder(); persistOrder(); renderRep();
-    say(n ? `Importei ${n} música${n > 1 ? 's' : ''}.` : 'Nenhuma música encontrada nesse arquivo.');
-  } catch (err) { say('Esse arquivo não é um backup válido.'); }
-});
 
 /* ---------- revista ---------- */
 const rev = $('#rev'), track = $('#rvTrack');

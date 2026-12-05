@@ -51,7 +51,7 @@ O repertório não se perde em atualizações, porque fica no IndexedDB do apare
 ## Onde estão os dados
 - **Banco:** IndexedDB `cifra-baixo`. O store `songs` guarda `{ id, title, text, updated }` e o store `meta` guarda a chave `order`, com a ordem do repertório.
 - **Preferências:** `localStorage`, com o modo Baixo/Original, o tamanho da letra e a última cifra aberta.
-- **Backup:** os botões Exportar e Importar usam um `.json` com `{ app, versao, exportado, ordem, musicas[] }`.
+- **Compartilhar / backup:** os botões Compartilhar repertório e Importar repertório usam um `.json` com `{ app, tipo: "repertorio", versao, exportado, ordem, musicas[] }`. A importação deixa escolher entre substituir o repertório ou adicionar ao final.
 
 ## Formato da cifra (texto)
 - Linha de acordes acima da linha de letra, alinhados por coluna (fonte monoespaçada).
