@@ -1,0 +1,10 @@
+{
+  "name": "cifra-baixo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cifras convertidas para contrabaixo, repertório e revista para o palco (PWA offline).",
+  "scripts": {
+    "start": "npx --yes serve app -l 5173",
+    "dev": "npx --yes serve app -l 5173"
+  }
+}

@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cifra para baixo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de ensaio, direta, sem enfeite
+   IDEA: a folha de cifra presa na estante, em paisagem, com as partes marcadas
+   PICTURE: a própria folha convertida, ao vivo, com etiquetas de Refrão/Estrofe coloridas
+   COLOUR and TYPE: grafite + papel branco; cada parte com sua cor; Archivo + Courier na folha
+   LAYOUT: ações no topo, cifra e partes à esquerda, folha à direita; empilha no celular */
+:root{color-scheme:light dark;--bg:light-dark(#e9ebe8,#16181a);--panel:light-dark(#ffffff,#212427);--ink:light-dark(#15181b,#eceeef);--mute:light-dark(#5d656c,#9aa3aa);--line:light-dark(#cfd4d2,#353a3e);--acc:light-dark(#c2410c,#ff8a4c);--acc2:light-dark(#0f5f63,#5cc7c9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,select,textarea,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:18px max(4vw,16px) 14px}
+.top h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+.top p{margin:4px 0 0;color:var(--mute);font-size:14px;max-width:62ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;display:inline-flex;align-items:center}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--acc2);outline-offset:-3px}
+.rmode{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;cursor:pointer;font-weight:600;white-space:nowrap}
+#msg{min-height:22px;padding:0 max(4vw,16px);font-size:14px;color:var(--acc2);font-weight:600}
+</style>
+<header class="top">
+  <div>
+    <h1>Cifra para baixo</h1>
+    <p>Abra o PDF ou cole a cifra. No modo <b>Baixo</b>, cada acorde vira a nota do baixo (C/E → E, Am7 → A); no modo <b>Original</b>, a cifra fica como está, para os outros músicos. Marque as partes, confira a folha e baixe.</p>
+  </div>
+  <div class="acts">
+    <label class="btn" for="file">Abrir PDF ou .txt</label>
+    <input id="file" type="file" accept=".pdf,.txt,text/plain,application/pdf" hidden>
+    <div class="seg" role="group" aria-label="Acordes"><button id="mBaixo" aria-pressed="true">Baixo</button><button id="mOrig" aria-pressed="false">Original</button></div>
+    <button class="btn" id="copy">Copiar texto</button>
+    <button class="btn pri" id="save">Baixar PDF</button>
+  </div>
+</header>
+<div id="msg" role="status"></div>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:18px;padding:8px max(4vw,16px) 40px;align-items:start}
+.side{display:grid;gap:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.box h2{margin:0 0 8px;font-size:15px;font-weight:600;color:var(--mute)}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.hrow h2{margin:0}
+textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px;background:light-dark(#fbfbfa,#1a1d1f);font:14px/1.35 "Courier New",Courier,monospace;white-space:pre;overflow:auto}
+.parts{display:grid;gap:6px;max-height:52vh;overflow:auto;padding-right:2px}
+.part{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px 6px 10px;border-radius:10px;border-left:5px solid var(--c,#9aa3aa);background:light-dark(#f5f6f4,#1b1e20)}
+.part select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 6px;font-size:16px;width:100%}
+.part span{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.part span b{color:var(--ink);font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:10px;font-size:14px;align-items:center}
+.opts select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px;font-size:16px}
+.pages{display:grid;gap:14px}
+.sheet{background:#fff;border-radius:4px;box-shadow:0 1px 0 rgba(0,0,0,.05),0 8px 28px -10px rgba(0,0,0,.35);aspect-ratio:842/595;overflow:hidden}
+.sheet svg{display:block;width:100%;height:100%}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.addrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.addrow input{flex:1 1 180px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font-size:16px}
+.replist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.replist li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 4px 4px 10px;border-radius:10px;background:light-dark(#f5f6f4,#1b1e20);border:1px solid transparent}
+.replist li.on{border-color:var(--acc)}
+.replist .n{font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums}
+.replist .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.replist .t small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.replist .b{display:flex;gap:2px}
+.ib{min-width:40px;min-height:44px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:17px;color:var(--mute)}
+.ib:hover{background:light-dark(#e6e9e6,#2a2e31);color:var(--ink)}
+.ib.warn{color:#be123c;font-size:13px;font-weight:700}
+.empty{color:var(--mute);font-size:14px;padding:6px 2px}
+.edwrap{position:relative}
+.slash{position:absolute;z-index:20;width:220px;max-height:260px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px -10px rgba(0,0,0,.4);padding:4px}
+.si{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:8px;cursor:pointer;font-size:15px}
+.si.on{background:light-dark(#eef0ee,#2c3034)}
+.si .dot{width:10px;height:10px;border-radius:3px;flex:none}
+.si .cmdot{width:auto;height:auto;color:#1d4ed8;font-weight:800;background:none}
+.sh{font-size:11px;font-weight:700;color:var(--mute);padding:8px 10px 2px;text-transform:none}
+@media(max-width:860px){.work{grid-template-columns:1fr}.out{order:-1}.part{grid-template-columns:130px minmax(0,1fr)}}
+</style>
+<main class="work">
+  <div class="side">
+    <section class="box rep">
+      <div class="hrow"><h2>Revista · repertório</h2><button class="btn pri" id="openRev">Abrir revista</button></div>
+      <div class="addrow">
+        <input id="songName" aria-label="Nome da música" placeholder="Nome da música">
+        <button class="btn" id="addRev">Adicionar à revista</button>
+        <button class="btn" id="newSong">Nova cifra</button>
+      </div>
+      <ol class="replist" id="repList"></ol>
+      <p class="hint" id="repNote">Cada música entra na ordem da lista. Na revista, cada parte vira uma página; ao fim de uma música, a próxima começa.</p>
+    </section>
+    <section class="box">
+      <div class="hrow"><h2>Cifra (pode editar)</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="cOpen">Cifrar</button><button class="btn" id="auto">Marcar automaticamente</button></span></div>
+      <div class="edwrap">
+        <textarea id="src" spellcheck="false" aria-label="Cifra" aria-autocomplete="list" aria-controls="slash"></textarea>
+        <div class="slash" id="slash" role="listbox" hidden></div>
+      </div>
+      <p class="hint">Digite <b>/</b> no começo de uma linha para marcar a parte (Intro, Estrofe, Refrão…) ou um comentário (Cresce, Pausa, Só bumbo…). Depois de um espaço, no meio da linha, a <b>/</b> insere só comentário, que aparece ali mesmo, em azul. A parte vai da marcação até a próxima. Linhas em branco não separam partes, a não ser que você marque. O exemplo é inventado.</p>
+    </section>
+  </div>
+  <section class="box out">
+    <div class="opts">
+      <label>Ajuste
+        <select id="fit">
+          <option value="1">Caber em 1 página</option>
+          <option value="2">Letra maior (até 2 páginas)</option>
+        </select>
+      </label>
+      <span id="info" style="color:var(--mute)"></span>
+    </div>
+    <div class="pages" id="pages"></div>
+  </section>
+</main>
+<style>
+.rev{position:fixed;inset:0;z-index:50;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:light-dark(#fbfaf7,#0f1113);color:var(--ink)}
+.rev[hidden]{display:none}
+.rbar{display:flex;align-items:center;gap:10px 14px;padding:8px max(3vw,10px);border-bottom:1px solid var(--line);background:var(--panel)}
+.rbar .song{flex:1;min-width:0}
+.rbar .song b{display:block;font-size:clamp(16px,2.4vw,22px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar .song span,.rfoot .nx{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.rbar .nextsong{max-width:42%;padding:5px 12px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;line-height:1.2}
+.rbar .nextsong span{display:block;opacity:.9;font-weight:600}
+.rbar .nextsong b{display:block;font-size:clamp(14px,1.8vw,17px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar .nextsong.last{background:light-dark(#e6e9e6,#2a2e31);color:var(--mute)}
+.fsz{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.fsz button{min-width:44px;min-height:48px;border:0;background:none;cursor:pointer;font-weight:700;font-size:15px}
+.fsz #fsVal{min-width:58px;font-size:13px;font-weight:600;color:var(--mute);border-inline:1px solid var(--line)}
+.fsz button:focus-visible{outline:3px solid var(--acc2);outline-offset:-3px}
+@media(max-width:600px){.fsz button{min-width:38px}.fsz #fsVal{min-width:48px}.rfoot{gap:6px}}
+.rclose .sm{display:none}
+@media(max-width:600px){.rclose .lg{display:none}.rclose .sm{display:inline}.rclose{padding:0 12px}.rbar{gap:8px}.rbar .nextsong{max-width:38%;padding:4px 9px}.rmode{padding:0 9px}}
+.rfoot .nx.song{color:var(--acc);font-weight:700}
+.rtrack{position:relative;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.rtrack::-webkit-scrollbar{display:none}
+.rtrack:focus{outline:none}
+.rpage{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;padding:clamp(8px,2vh,18px) max(2.5vw,10px);display:flex}
+.rpage .cols{flex:1;height:100%;column-gap:28px;column-fill:auto;overflow:hidden}
+.blk{break-inside:avoid;margin:0 0 .55em;border-left:.22em solid var(--c);padding-left:.55em}
+.rpill{display:inline-block;color:#fff;background:var(--c);font:800 .62em/1 Archivo,sans-serif;letter-spacing:.03em;padding:.35em .6em;border-radius:.3em;margin-bottom:.25em;white-space:nowrap}
+.rpill i{font-weight:400;font-style:italic;letter-spacing:0;opacity:.9;margin-left:.6em}
+.rpage pre{margin:0;font-family:"Courier New",Courier,monospace;line-height:1.18;white-space:pre}
+.rpage pre .ch{color:var(--acc);font-weight:700}
+.rpage pre .cm{color:light-dark(#1d4ed8,#7aa7ff);font:italic 700 .9em Archivo,Arial,sans-serif;background:light-dark(#e3ebff,#1c2a4a);border-radius:.25em;padding:0 .3em}
+.rfoot{display:flex;align-items:center;gap:10px;padding:6px max(3vw,10px);border-top:1px solid var(--line);background:var(--panel)}
+.rfoot .mid{flex:1;min-width:0;text-align:center}
+.rfoot .cnt{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rnav{min-width:56px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:24px;cursor:pointer}
+.rclose{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px;cursor:pointer;font-weight:600}
+</style>
+<style>
+.ced{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:light-dark(#fbfaf7,#0f1113);color:var(--ink)}
+.ced[hidden]{display:none}
+.cbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:calc(8px + env(safe-area-inset-top)) max(3vw,10px) 8px;border-bottom:1px solid var(--line);background:var(--panel)}
+.cbar h2{margin:0;font-size:18px;flex:1;min-width:120px}
+.cbar select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px;font-size:16px}
+.cbody{overflow:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding:16px max(3vw,12px) 40px;font:18px/1.25 "Courier New",Courier,monospace}
+.cl{margin:0 0 10px;overflow-x:auto;padding-bottom:2px}
+.crow{position:relative;height:1.45em;min-width:max-content;cursor:copy;touch-action:manipulation}
+.chip{position:absolute;top:0;padding:0 2px;margin-left:-2px;border-radius:5px;color:var(--acc);font-weight:700;cursor:pointer;white-space:nowrap;line-height:1.35em}
+.chip.sel{background:var(--acc);color:#fff}
+.chip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.chip.dragging{opacity:.25}
+.chip.holding{animation:hold .65s linear forwards}
+@keyframes hold{from{background:var(--acc);color:#fff}to{background:#be123c;color:#fff;transform:scale(.85)}}
+.chip-ghost{position:fixed;z-index:80;pointer-events:none;padding:0 4px;border-radius:6px;background:var(--acc);color:#fff;font-weight:700;box-shadow:0 8px 20px -6px rgba(0,0,0,.45);transform:scale(1.15);transform-origin:left center}
+.trow span.tgt{background:var(--acc);color:#fff}
+.trow{white-space:pre;min-width:max-content}
+.trow span{cursor:pointer;border-radius:3px}
+.trow span.ex{color:var(--line)}
+.trow span.cur{background:light-dark(#ffd9c4,#5a2c14);box-shadow:inset 0 -3px 0 var(--acc)}
+.raw{white-space:pre;color:var(--mute);font-size:.85em;margin:0 0 10px}
+.raw.h{color:var(--ink);font:700 14px/1.2 -apple-system,system-ui,sans-serif;margin-top:16px}
+.cpal{border-top:1px solid var(--line);background:var(--panel);padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));display:grid;gap:6px;max-height:46vh;overflow:auto}
+.prow{display:flex;gap:6px;overflow-x:auto;align-items:center;scrollbar-width:none}
+.prow::-webkit-scrollbar{display:none}
+.prow b{font:600 12px -apple-system,system-ui,sans-serif;color:var(--mute);min-width:52px;flex:none}
+.pb{flex:none;min-width:48px;min-height:44px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font:700 16px "Courier New",Courier,monospace;cursor:pointer;color:var(--ink)}
+.pb.dia{border-color:var(--acc);color:var(--acc)}
+.pb.mod{font-family:-apple-system,system-ui,sans-serif;font-size:15px}
+.pb.on{background:var(--ink);color:var(--bg)}
+.pb:disabled{opacity:.35}
+.pb:focus-visible{outline:3px solid var(--acc2);outline-offset:1px}
+.pinfo{font:14px -apple-system,system-ui,sans-serif;color:var(--mute);min-height:20px}
+.pinfo b{color:var(--ink)}
+</style>
+<div class="ced" id="ced" hidden role="dialog" aria-label="Cifrar">
+  <div class="cbar">
+    <h2>Cifrar</h2>
+    <label>Tom <select id="cTom" aria-label="Tom da música"></select></label>
+    <button class="btn" id="cDn" title="Descer meio tom">−½</button>
+    <button class="btn" id="cUp" title="Subir meio tom">+½</button>
+    <button class="btn" id="cUndo">Desfazer</button>
+    <button class="btn" id="cCancel">Cancelar</button>
+    <button class="btn pri" id="cDone">Concluir</button>
+  </div>
+  <div class="cbody" id="cBody"></div>
+  <div class="cpal" id="cPal">
+    <div class="pinfo" id="cInfo">Toque na sílaba onde o acorde entra.</div>
+    <div class="prow" id="pDia"></div>
+    <div class="prow" id="pMod"></div>
+    <div class="prow" id="pRoot"></div>
+    <div class="prow" id="pRec"></div>
+  </div>
+</div>
+<div class="rev" id="rev" hidden role="dialog" aria-label="Revista">
+  <div class="rbar">
+    <div class="song"><b id="rvSong"></b><span id="rvSongPos"></span></div>
+    <div class="nextsong" id="rvNextSong"></div>
+ <button class="rmode" id="rvMode" title="Trocar entre notas do baixo e cifra original">Baixo</button>
+    <button class="rclose" id="rvClose" aria-label="Fechar revista"><span class="lg">Fechar</span><span class="sm">✕</span></button>
+  </div>
+  <div class="rtrack" id="rvTrack" tabindex="0"></div>
+  <div class="rfoot">
+    <button class="rnav" id="rvPrev" aria-label="Página anterior">‹</button>
+    <div class="mid"><span class="cnt" id="rvCount"></span><span class="nx" id="rvNext"></span></div>
+    <div class="fsz" role="group" aria-label="Tamanho da letra"><button id="fsDn" aria-label="Diminuir letra">A−</button><button id="fsVal" title="Voltar ao automático">Auto</button><button id="fsUp" aria-label="Aumentar letra">A+</button></div>
+    <button class="rnav" id="rvNextBtn" aria-label="Próxima página">›</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const src = $('#src'), pagesEl = $('#pages'), msg = $('#msg'), info = $('#info'), fitSel = $('#fit');
+const SAMPLE = `MINHA MÚSICA DE EXEMPLO – Tom: G
+
+[Intro] G  D/F#  Em  C
+
+G           D/F#
+Na estrada eu sigo a cantar
+Em            C/E       D
+Cada passo é um novo lugar
+
+Am7      C        D4  D
+E o sol vem me acompanhar
+
+C        G/B     Am7
+Vem, que a noite vai cair
+C/E       D       G
+Fica, que eu vou te seguir
+
+G           D/F#
+Sobe a serra, desce o mar
+Em            C/E       D
+Tudo é motivo pra voltar
+
+C        G/B     Am7
+Vem, que a noite vai cair
+C/E       D       G
+Fica, que eu vou te seguir`;
+
+const NEUTRAL = new Set('break batera bateria banda entra entram sai saem solo riff intro refrão refrao ponte final fim teclas teclado x2 x3 x4 só todos voz coro para volta base guitarra baixo violão levada pausa repete vezes marcação marcacao chimbal inicio início começo prato virada tom dobra 2x 3x 4x'.split(' '));
+const MID = /^(?:maj|min|dim|aug|aum|sus|add|no|omit|m|M|º|°|ø|Δ|\+|-|\d|\(|\)|#|b|,|\.|\/\d+|\/[#b+\-]\d+|\/[A-G][#b]?)*$/;
+const HDR = /^\s*\[([^\]]+)\]\s*(.*)$/;
+const LABELS = ['Intro', 'Estrofe 1', 'Estrofe 2', 'Estrofe 3', 'Estrofe 4', 'Pré-refrão', 'Refrão', 'Ponte', 'Solo', 'Interlúdio', 'Final'];
+
+function parseChord(tok){
+  let pre = '', suf = '', t = tok;
+  const open = s => (s.match(/\(/g)||[]).length, close = s => (s.match(/\)/g)||[]).length;
+  if (t.startsWith('(') && open(t) > close(t)) { pre = '('; t = t.slice(1); }
+  if (t.endsWith(')') && close(t) > open(t)) { suf = ')'; t = t.slice(0, -1); }
+  const bars = t.match(/^([|:]*)(.*?)([|:]*)$/); if (bars) { pre += bars[1]; suf = bars[3] + suf; t = bars[2]; }
+  t = t.replace(/♯/g, '#').replace(/♭/g, 'b').replace(/([A-G])\/([#b])(?![\d])/g, '$1$2').replace(/\/+$/, '');
+  const m = t.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
+  if (!m || !MID.test(m[2])) {
+    const w = t.match(/^\((.+)\)$/); // acorde inteiro entre parênteses: (F#/A#)
+    if (w) { const r = parseChord(w[1]); if (r && !r.pre && !r.suf) return { pre: pre + '(' + r.pre, suf: r.suf + ')' + suf, bass: r.bass }; }
+    return null;
+  }
+  return { pre, suf, bass: m[3] || m[1] };
+}
+function isNeutral(tok){
+  const t = tok.toLowerCase().replace(/[.,:;!]+$/,'');
+  return /^\[.*\]?$|^.*\]$/.test(tok) || /^[|()\-–—.:x\d*]+$/i.test(tok) || NEUTRAL.has(t);
+}
+function tokens(line){ const r = []; for (const m of line.matchAll(/\S+/g)) r.push({ t: m[0], i: m.index }); return r; }
+function classify(line){
+  const tk = tokens(line); let ch = 0, wd = 0;
+  for (const x of tk) { if (parseChord(x.t)) ch++; else if (!isNeutral(x.t)) wd++; }
+  return ch > 0 && ch >= wd;
+}
+function convertLine(line){
+  let out = '';
+  for (const x of tokens(line)) {
+    const c = parseChord(x.t);
+    const nt = c ? c.pre + c.bass + c.suf : x.t;
+    if (out.length < x.i) out += ' '.repeat(x.i - out.length); else if (out.length) out += ' ';
+    out += nt;
+  }
+  return out;
+}
+function colorOf(label){
+  const l = (label || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (/pre/.test(l)) return '#b45309';
+  if (/refr|coro/.test(l)) return '#be123c';
+  if (/estrof|verso|parte|strof/.test(l)) return '#0f6a6e';
+  if (/ponte|bridge/.test(l)) return '#6d28d9';
+  if (l) return '#475569';
+  return '#b8bec3';
+}
+
+const NOTE_C = '#1d4ed8';
+const lineW = l => l.k === 'note' ? l.s.length * 0.8 + 3 : l.s.length + (l.notes ? l.notes.reduce((a, n) => a + n.length * 0.8 + 4, 0) : 0);
+const noteTxt = l => (l.notes || []).map(n => '» ' + n).join('  ');
+let chordMode = 'baixo'; try { chordMode = localStorage.getItem('cifra-modo') === 'original' ? 'original' : 'baixo'; } catch (e) {}
+const chordOut = l => chordMode === 'baixo' ? convertLine(l) : l;
+/* ---------- texto -> blocos ---------- */
+function parse(text, keepBlocks = false){
+  const raw = text.replace(/\t/g, '    ').split(/\r?\n/).map(l => l.replace(/\s+$/, ''));
+  const blocks = []; let cur = null;
+  raw.forEach((l0, idx) => {
+    if (!l0.trim()) { cur = null; return; }
+    const notes = [];
+    const l = l0.replace(/\{([^{}]*)\}/g, (m, t) => { if (t.trim()) notes.push(t.trim()); return ' '.repeat(m.length); }).replace(/\s+$/, '');
+    const h = l.match(HDR);
+    if (h) {
+      cur = { label: h[1].trim(), note: '', hdr: idx, start: idx, lines: [] };
+      const rest = h[2].trim();
+      if (rest) { if (classify(rest)) cur.lines.push({ k: 'chord', s: chordOut(rest), notes }); else cur.note = [rest, ...notes].join(' · '); }
+      else if (notes.length) cur.note = notes.join(' · ');
+      cur.end = idx;
+      blocks.push(cur); return;
+    }
+    if (!cur) {
+      const last = blocks[blocks.length - 1];
+      if (last && last.hdr >= 0 && !last.lines.length) cur = last;
+      else { cur = { label: '', note: '', hdr: -1, start: idx, lines: [] }; blocks.push(cur); }
+    }
+    if (!l.trim()) cur.lines.push({ k: 'note', s: notes.join(' · ') });
+    else { const o = classify(l) ? { k: 'chord', s: chordOut(l) } : { k: 'text', s: l }; if (notes.length) o.notes = notes; cur.lines.push(o); }
+    cur.end = idx;
+  });
+  for (const b of blocks) if (b.end === undefined) b.end = b.start;
+  let title = null;
+  if (blocks.length && !blocks[0].label && blocks[0].lines.length === 1 && blocks[0].lines[0].k === 'text') title = blocks.shift();
+  else if (blocks.length && !blocks[0].label && blocks[0].lines[0] && blocks[0].lines[0].k === 'text' && /m[uú]sica\s*:|\bTom\s*:|\s[–-]\s/i.test(blocks[0].lines[0].s)) {
+    const b0 = blocks[0]; title = { lines: [b0.lines.shift()] }; b0.start += 1;
+    if (!b0.lines.length) blocks.shift();
+  }
+  if (!keepBlocks) { // linha em branco não cria parte nova: junta ao bloco de cima
+    const out = [];
+    for (const b of blocks) {
+      const prev = out[out.length - 1];
+      if (!b.label && prev) { prev.lines.push({ k: 'text', s: '' }, ...b.lines); prev.end = b.end; }
+      else out.push(b);
+    }
+    blocks.length = 0; blocks.push(...out);
+  }
+  let eff = '';
+  for (const b of blocks) { if (b.label) eff = b.label; b.eff = eff; b.color = colorOf(eff); }
+  return { title, blocks, raw };
+}
+
+async function pdfToText(buf){
+  if (!window.pdfjsLib) throw new Error('leitor de PDF não carregou');
+  const doc = await pdfjsLib.getDocument({ data: buf, disableWorker: false }).promise;
+  const allLines = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p);
+    const tc = await page.getTextContent();
+    const rows = new Map();
+    for (const it of tc.items) {
+      if (!it.str) continue;
+      const y = Math.round(it.transform[5]);
+      let key = [...rows.keys()].find(k => Math.abs(k - y) <= 2);
+      if (key === undefined) { key = y; rows.set(key, { y, items: [] }); }
+      rows.get(key).items.push(it);
+    }
+    const sorted = [...rows.values()].sort((a, b) => b.y - a.y);
+    const lines = sorted.map(r => {
+      const chars = [], singles = [], main = [];
+      let iid = 0;
+      for (const it of r.items) if (it.str && /[\x21-\x7e]/.test(it.str)) main.push([it.transform[4], it.transform[4] + (it.width || 0)]);
+      for (const it of r.items) {
+        iid++;
+        const s = it.str, n = s.length, x0 = it.transform[4], w = it.width || n * 6;
+        if (/^[^\x00-\x7f]{1,3}$/.test(s)) { singles.push({ c: s, x: x0, w }); continue; }
+        for (let i = 0; i < n; i++) chars.push({ c: s[i], x: x0 + i * w / n, w: w / n, ph: n > 1 && s[i] === ' ', sp: n === 1 && s === ' ', iw: w, k0: x0, k1: i, id: iid });
+      }
+      for (const s1 of singles) {
+        const box = chars.find(c => c.sp && c.c === ' ' && s1.x >= c.x - 1.5 && s1.x + s1.w <= c.x + c.iw + 1.5);
+        if (box) { const L = s1.x - box.x, R = box.x + box.iw - (s1.x + s1.w); box.c = (L > 2 ? ' ' : '') + s1.c + (R > 2 ? ' ' : ''); box.sp = false; continue; }
+        let hole = null;
+        if (!hole) {
+          let best = 7;
+          for (const c of chars) if (c.ph && c.c === ' ' && Math.abs(c.x - s1.x) < best) { best = Math.abs(c.x - s1.x); hole = c; }
+        }
+        if (hole) { hole.c = s1.c; hole.ph = hole.sp = false; } else chars.push({ c: s1.c, x: s1.x, w: s1.w, k0: s1.x, k1: 0, id: -1 });
+      }
+      // espaços "de enchimento" que caem por cima do texto (sobra da camada de acentos) saem
+      const over = (x, w) => main.reduce((a, [s0, e0]) => a + Math.max(0, Math.min(e0, x + w) - Math.max(s0, x)), 0);
+      for (let q = chars.length - 1; q >= 0; q--) { const c = chars[q]; if (c.sp && c.c === ' ' && c.iw > 14 && over(c.x, c.iw) > c.iw * 0.5) chars.splice(q, 1); }
+      chars.sort((a, b) => a.k0 - b.k0 || (a.id === b.id ? a.k1 - b.k1 : (a.c === ' ') - (b.c === ' ')));
+      return { y: r.y, chars, str: chars.map(c => c.c).join('').replace(/\s+$/,'') };
+    }).filter(l => l.str.trim());
+    const gaps = []; for (let i = 1; i < lines.length; i++) gaps.push(lines[i-1].y - lines[i].y);
+    const g = gaps.slice().sort((a, b) => a - b)[Math.floor(gaps.length / 2)] || 20;
+    const left = Math.min(...lines.map(l => l.chars[0]?.x ?? 0));
+    lines.forEach((l, i) => {
+      if (i && lines[i-1].y - l.y > g * 1.6) allLines.push('');
+      if (classify(l.str)) {
+        const next = lines[i+1] && !classify(lines[i+1].str) ? lines[i+1] : null;
+        const toks = []; let start = null;
+        l.chars.forEach((c, j) => {
+          if (c.c.trim()) { if (!start) start = { x: c.x, t: '' }; start.t += c.c; }
+          if ((!c.c.trim() || j === l.chars.length - 1) && start) { toks.push(start); start = null; }
+        });
+        let out = '';
+        for (const t of toks) {
+          const col = next ? next.chars.filter(c => c.x < t.x - 1.5).length : Math.round((t.x - left) / 6);
+          if (out.length < col) out += ' '.repeat(col - out.length); else if (out.length) out += ' ';
+          out += t.t;
+        }
+        allLines.push(out);
+      } else allLines.push(l.str.replace(/ {2,}/g, ' '));
+    });
+    allLines.push('');
+  }
+  return allLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+
+
+/* ---------- paginação ---------- */
+const PW = 842, PH = 595, MG = 26, GUT = 26, HEAD = 26, IND = 10;
+function layout(song, maxPages){
+  const { title, blocks } = song;
+  const longest = Math.max(10, ...blocks.flatMap(b => b.lines.map(lineW)));
+  const colW = (PW - 2 * MG - GUT) / 2;
+  for (let size = 15; size >= 6; size -= 0.5) {
+    if (longest * size * 0.6 > colW - IND) continue;
+    const lh = size * 1.17, gap = lh * 0.7, hh = Math.max(13, size * 1.5);
+    const top = MG + (title ? HEAD : 0), avail = PH - top - MG;
+    const cols = []; let col = { items: [], bars: [] }, used = 0;
+    const nextCol = () => { cols.push(col); col = { items: [], bars: [] }; used = 0; };
+    for (const b of blocks) {
+      const hasHdr = !!b.label;
+      const h = (hasHdr ? hh : 0) + b.lines.length * lh + (col.items.length ? gap : 0);
+      if (col.items.length && used + h > avail) nextCol();
+      if (col.items.length) used += gap;
+      if (hasHdr) { col.items.push({ t: 'hdr', y: used, label: b.label, note: b.note, color: b.color }); used += hh; }
+      let bar = { y0: used, y1: used, color: b.color };
+      b.lines.forEach((l, i) => {
+        if (used + lh > avail) {
+          let carry = null;
+          if (i > 0 && b.lines[i-1].k === 'chord' && col.items[col.items.length-1]?.t === 'line') { carry = col.items.pop(); bar.y1 -= lh; }
+          if (bar.y1 > bar.y0) col.bars.push(bar);
+          nextCol();
+          bar = { y0: 0, y1: 0, color: b.color };
+          if (carry) { col.items.push({ ...carry, y: 0 }); used = lh; bar.y1 = lh; }
+        }
+        col.items.push({ t: 'line', y: used, k: l.k, s: l.s, notes: l.notes }); used += lh; bar.y1 = used;
+      });
+      if (bar.y1 > bar.y0) col.bars.push(bar);
+    }
+    if (col.items.length) cols.push(col);
+    const pages = Math.ceil(cols.length / 2);
+    if (pages <= maxPages || size === 6) return { title: title ? title.lines[0].s : null, size, lh, hh, top, colW, cols, pages };
+  }
+}
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+const pillW = (label, fs) => label.length * fs * 0.66 + 14;
+let current = null, song = null;
+
+
+function render(){
+  song = parse(src.value);
+  try { syncName(); autoSave(); } catch (e) {}
+  try { localStorage.setItem('cifra-baixo', src.value); } catch (e) {}
+  current = layout(song, +fitSel.value);
+  pagesEl.innerHTML = '';
+  if (!current || !src.value.trim()) { info.textContent = 'Cole uma cifra para começar.'; return; }
+  const { title, size, lh, hh, top, colW, cols, pages } = current;
+  info.textContent = `${pages} página${pages > 1 ? 's' : ''} · letra ${size} pt`;
+  const fs = Math.min(10, hh * 0.62);
+  for (let p = 0; p < pages; p++) {
+    let svg = `<svg viewBox="0 0 ${PW} ${PH}" xmlns="http://www.w3.org/2000/svg" font-family="Courier New, Courier, monospace">`;
+    if (title) svg += `<text x="${MG}" y="${MG + 12}" font-size="15" font-weight="bold" font-family="Arial, Helvetica, sans-serif" fill="#15181b">${esc(title)}${pages > 1 ? `  (${p+1}/${pages})` : ''}</text><line x1="${MG}" x2="${PW-MG}" y1="${MG+19}" y2="${MG+19}" stroke="#d0d4d2"/>`;
+    svg += `<line x1="${PW/2}" x2="${PW/2}" y1="${top}" y2="${PH-MG}" stroke="#e3e6e4"/>`;
+    for (let c = 0; c < 2; c++) {
+      const col = cols[p * 2 + c]; if (!col) continue;
+      const x = MG + c * (colW + GUT);
+      for (const b of col.bars) svg += `<rect x="${x}" y="${(top + b.y0 + 1).toFixed(1)}" width="3" height="${(b.y1 - b.y0 - 1).toFixed(1)}" rx="1.5" fill="${b.color}"/>`;
+      for (const it of col.items) {
+        if (it.t === 'hdr') {
+          const L = it.label.toUpperCase(), w = pillW(L, fs), y = top + it.y;
+          svg += `<rect x="${x}" y="${(y + 1).toFixed(1)}" width="${w.toFixed(1)}" height="${(hh - 3).toFixed(1)}" rx="3" fill="${it.color}"/><text x="${x + 7}" y="${(y + hh * 0.68).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="bold" font-family="Arial, Helvetica, sans-serif" fill="#fff">${esc(L)}</text>`;
+          if (it.note) svg += `<text x="${(x + w + 6).toFixed(1)}" y="${(y + hh * 0.68).toFixed(1)}" font-size="${fs.toFixed(1)}" font-style="italic" font-family="Arial, Helvetica, sans-serif" fill="#5d656c">${esc(it.note)}</text>`;
+        } else {
+          const ty = (top + it.y + size).toFixed(1);
+          if (it.k === 'note') svg += `<text x="${x + IND}" y="${ty}" font-size="${(size * 0.95).toFixed(1)}" font-weight="bold" font-style="italic" font-family="Arial, Helvetica, sans-serif" fill="${NOTE_C}">» ${esc(it.s)}</text>`;
+          else {
+            svg += `<text x="${x + IND}" y="${ty}" font-size="${size}" xml:space="preserve" ${it.k === 'chord' ? 'font-weight="bold" fill="#c2410c"' : 'fill="#15181b"'}>${esc(it.s)}</text>`;
+            if (it.notes) svg += `<text x="${(x + IND + (it.s.length + 2) * size * 0.6).toFixed(1)}" y="${ty}" font-size="${(size * 0.95).toFixed(1)}" font-weight="bold" font-style="italic" font-family="Arial, Helvetica, sans-serif" fill="${NOTE_C}">${esc(noteTxt(it))}</text>`;
+          }
+        }
+      }
+    }
+    pagesEl.insertAdjacentHTML('beforeend', `<div class="sheet">${svg}</svg></div>`);
+  }
+}
+
+/* ---------- marcar partes (escreve no texto) ---------- */
+function applyLabels(changes, blocks = song.blocks){ // [{i, label}]
+  const lines = src.value.replace(/\r/g, '').split('\n');
+  const list = changes.map(c => ({ ...c, b: blocks[c.i] })).sort((a, b) => b.b.start - a.b.start);
+  for (const { b, label } of list) {
+    if (b.hdr >= 0) {
+      const rest = (lines[b.hdr].match(HDR) || [,, ''])[2].trim();
+      if (label) lines[b.hdr] = `[${label}]` + (rest ? ' ' + rest : '');
+      else lines.splice(b.hdr, 1, ...(rest ? [rest] : []));
+    } else if (label) lines.splice(b.start, 0, `[${label}]`);
+  }
+  src.value = lines.join('\n');
+  render();
+}
+
+$('#auto').addEventListener('click', () => {
+  const B = parse(src.value, true).blocks;
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+  const sets = B.map(b => new Set(b.lines.filter(l => l.k === 'text').map(l => norm(l.s)).filter(Boolean)));
+  const chorus = new Set();
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+    const a = sets[i], b = sets[j]; if (!a.size || !b.size) continue;
+    let common = 0; for (const x of a) if (b.has(x)) common++;
+    if (common >= Math.max(1, Math.min(2, Math.min(a.size, b.size)))) { chorus.add(i); chorus.add(j); }
+  }
+  B.forEach((b, i) => { if (/refr/i.test(b.label)) chorus.add(i); });
+  const changes = []; let n = 0, inRun = false;
+  B.forEach((b, i) => {
+    if (chorus.has(i)) { if (!b.label) changes.push({ i, label: 'Refrão' }); inRun = false; return; }
+    if (b.label) { inRun = /estrof|verso/i.test(b.label); const m = b.label.match(/(\d+)/); if (m) n = Math.max(n, +m[1]); return; }
+    if (!sets[i].size) { if (i === 0) changes.push({ i, label: 'Intro' }); else if (i === B.length - 1) changes.push({ i, label: 'Final' }); else changes.push({ i, label: 'Interlúdio' }); inRun = false; return; }
+    if (!inRun) { n++; changes.push({ i, label: 'Estrofe ' + n }); inRun = true; }
+  });
+  if (!changes.length) return say('Todas as partes já têm nome.');
+  applyLabels(changes, B);
+  say(`Marquei ${changes.length} parte${changes.length > 1 ? 's' : ''}. Confira e ajuste o que precisar.`);
+});
+
+/* ---------- menu da barra "/" ---------- */
+const slash = $('#slash');
+const COMMENTS = ['Cresce', 'Diminui', 'Só guitarra', 'Só bumbo', 'Só voz', 'Pausa', 'Breque', 'Repete 2x', 'Sobe o tom', 'Todos'];
+const SEC_ITEMS = [...LABELS.map(t => ({ t, k: 'sec' })), { t: 'Outro nome…', k: 'sec', custom: true }];
+const CM_ITEMS = [...COMMENTS.map(t => ({ t, k: 'cm' })), { t: 'Outro comentário…', k: 'cm', custom: true }];
+let slOpen = false, slSel = 0, slList = [], slStart = 0, slLineStart = true;
+const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function caretXY(){
+  const cs = getComputedStyle(src), m = document.createElement('div');
+  for (const p of ['fontFamily','fontSize','lineHeight','paddingTop','paddingLeft','paddingRight','borderTopWidth','borderLeftWidth','letterSpacing','tabSize']) m.style[p] = cs[p];
+  m.style.cssText += ';position:absolute;visibility:hidden;white-space:pre;left:0;top:0';
+  m.textContent = src.value.slice(0, src.selectionStart);
+  const mk = document.createElement('span'); mk.textContent = '\u200b'; m.appendChild(mk);
+  src.parentNode.appendChild(m);
+  const x = mk.offsetLeft - src.scrollLeft, y = mk.offsetTop - src.scrollTop + parseFloat(cs.lineHeight || 18);
+  m.remove();
+  return { x: Math.max(4, Math.min(x, src.clientWidth - 220)), y: Math.min(Math.max(y, 20), src.clientHeight + 4) };
+}
+function slClose(){ slOpen = false; slash.hidden = true; src.setAttribute('aria-expanded', 'false'); }
+function slRender(){
+  let lastK = null;
+  slash.innerHTML = slList.map((it, i) => {
+    const head = it.k !== lastK && slLineStart && !it.custom ? `<div class="sh">${it.k === 'sec' ? 'Parte da música' : 'Comentário'}</div>` : ''; if (!it.custom) lastK = it.k;
+    const dot = it.k === 'cm' ? `<span class="dot cmdot">»</span>` : `<span class="dot" style="background:${it.custom ? '#9aa3aa' : colorOf(it.t)}"></span>`;
+    return `${head}<div class="si${i === slSel ? ' on' : ''}" role="option" aria-selected="${i === slSel}" data-i="${i}">${dot}${esc(it.t)}</div>`;
+  }).join('');
+  const on = slash.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest' });
+}
+function slCheck(){
+  const pos = src.selectionStart;
+  if (pos !== src.selectionEnd) return slClose();
+  const ls = src.value.lastIndexOf('\n', pos - 1) + 1, before = src.value.slice(ls, pos);
+  let m = before.match(/^(\s*)\/([^\s/\[\]{}][^/\[\]{}]*|)$/), pre;
+  if (m) { slLineStart = true; pre = m[1].length; }
+  else { m = before.match(/^(.*\s)\/([^\s/\[\]{}][^/\[\]{}]*|)$/); if (!m) return slClose(); slLineStart = false; pre = m[1].length; }
+  if (m[2].length > 18) return slClose();
+  slStart = ls + pre;
+  const q = fold(m[2].trim());
+  const pool = slLineStart ? [...SEC_ITEMS, ...CM_ITEMS] : CM_ITEMS;
+  slList = [...pool.filter(it => !it.custom && (!q || fold(it.t).includes(q))), ...pool.filter(it => it.custom)];
+  if (q && !slList.some(it => !it.custom)) {
+    const typed = m[2].trim().replace(/^./, c => c.toUpperCase());
+    slList = slLineStart ? [{ t: typed, k: 'sec' }, { t: typed, k: 'cm' }] : [{ t: typed, k: 'cm' }];
+  }
+  slSel = 0; slOpen = true; slRender();
+  const { x, y } = caretXY();
+  slash.style.left = x + 'px'; slash.style.top = y + 'px';
+  slash.hidden = false; src.setAttribute('aria-expanded', 'true');
+}
+function slPick(i){
+  const it = slList[i]; if (!it) return;
+  const pos = src.selectionStart, le = src.value.indexOf('\n', pos), lineEnd = le < 0 ? src.value.length : le;
+  const rest = src.value.slice(pos, lineEnd);
+  const [o, c] = it.k === 'sec' ? ['[', ']'] : ['{', '}'];
+  const nl = slLineStart && rest.trim() ? '\n' : '';
+  const ins = it.custom ? o + c + nl : o + it.t + c + nl;
+  const caret = it.custom ? slStart + 1 : slStart + ins.length;
+  src.value = src.value.slice(0, slStart) + ins + src.value.slice(pos);
+  src.setSelectionRange(caret, caret);
+  slClose(); src.focus(); render();
+}
+src.addEventListener('input', slCheck);
+src.addEventListener('click', () => slOpen && slCheck());
+src.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== src) slClose(); }, 150));
+src.addEventListener('scroll', () => slOpen && slClose());
+src.addEventListener('keydown', e => {
+  if (!slOpen) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); slSel = (slSel + 1) % slList.length; slRender(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); slSel = (slSel - 1 + slList.length) % slList.length; slRender(); }
+  else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); slPick(slSel); }
+  else if (e.key === 'Escape') { e.preventDefault(); slClose(); }
+});
+slash.addEventListener('pointerdown', e => { e.preventDefault(); const it = e.target.closest('.si'); if (it) slPick(+it.dataset.i); });
+
+/* ---------- editor para cifrar ---------- */
+const SH = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], FL = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const NI = n => { const i = SH.indexOf(n); return i >= 0 ? i : FL.indexOf(n); };
+const FLAT_KEYS = new Set(['F','Bb','Eb','Ab','Db','Gb','Dm','Gm','Cm','Fm','Bbm','Ebm']);
+const KEYS = [...FL.map(n => n === 'Gb' ? 'F#' : n === 'Db' ? 'C#' : n), ...['Am','A#m','Bm','Cm','C#m','Dm','D#m','Em','Fm','F#m','Gm','G#m'].map(k => k.replace('A#m', 'Bbm').replace('D#m', 'Ebm'))];
+const spell = (i, key) => (FLAT_KEYS.has(key) ? FL : SH)[((i % 12) + 12) % 12];
+let ced = { lines: [], key: 'C', sel: null, undo: [], recent: [] };
+const cedEl = $('#ced'), cBody = $('#cBody');
+const TOK = /\{[^}]*\}|\S+/g;
+function cedParse(text){
+  const raw = text.replace(/\r/g, '').split('\n'), out = [];
+  const isTextLine = l => l.trim() && !HDR.test(l) && !/^\s*\{[^}]*\}\s*$/.test(l) && !classify(l.replace(/\{[^}]*\}/g, ''));
+  for (let i = 0; i < raw.length; i++) {
+    const l = raw[i], nx = raw[i + 1];
+    const isChordL = l.trim() && !HDR.test(l) && classify(l.replace(/\{[^}]*\}/g, ''));
+    if (isChordL && nx !== undefined && isTextLine(nx)) {
+      const chords = []; for (const m of l.matchAll(TOK)) chords.push({ pos: m.index, name: m[0] });
+      out.push({ t: 'ly', text: nx, chords }); i++;
+    } else if (isTextLine(l) && !(out.every(x => x.t === 'raw' && !x.s.trim()) && (nx === undefined || !nx.trim() || /m[uú]sica\s*:|\bTom\s*:|\s[–-]\s/i.test(l)))) out.push({ t: 'ly', text: l, chords: [] });
+    else out.push({ t: 'raw', s: l });
+  }
+  return out;
+}
+function cedSerialize(){
+  const o = [];
+  for (const L of ced.lines) {
+    if (L.t === 'raw') { o.push(L.s); continue; }
+    if (L.chords.length) {
+      let s = '';
+      for (const c of L.chords.slice().sort((a, b) => a.pos - b.pos)) { if (s.length < c.pos) s += ' '.repeat(c.pos - s.length); else if (s.length) s += ' '; s += c.name; }
+      o.push(s);
+    }
+    o.push(L.text);
+  }
+  return o.join('\n');
+}
+function guessKey(text){
+  const m = text.match(/\bTom\s*:?\s*([A-G][#b]?m?)\b/i);
+  if (m) { const k = m[1][0].toUpperCase() + m[1].slice(1); if (NI(k.replace(/m$/, '')) >= 0) return normKey(k); }
+  for (const l of text.split('\n')) if (classify(l.replace(/\{[^}]*\}/g, ''))) for (const t of l.match(TOK) || []) { const c = t.match(/^\(?([A-G][#b]?)(m(?!aj))?/); if (c && parseChord(t)) return normKey(c[1] + (c[2] || '')); }
+  return 'C';
+}
+function normKey(k){ const minor = /m$/.test(k), r = minor ? k.slice(0, -1) : k, i = NI(r); const cand = minor ? KEYS.filter(x => /m$/.test(x)) : KEYS.filter(x => !/m$/.test(x)); return cand.find(x => NI(x.replace(/m$/, '')) === i) || k; }
+function diatonic(key){
+  const minor = /m$/.test(key), r = NI(key.replace(/m$/, ''));
+  const deg = minor ? [[0,'m'],[2,'°'],[3,''],[5,'m'],[7,'m'],[7,''],[8,''],[10,'']] : [[0,''],[2,'m'],[4,'m'],[5,''],[7,''],[9,'m'],[11,'°']];
+  return deg.map(([d, q]) => spell(r + d, key) + q);
+}
+function splitChord(n){ const m = n.match(/^(\(?)([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?(\)?)$/); return m ? { pre: m[1], root: m[2], q: m[3], bass: m[4] || '', suf: m[5] } : null; }
+const joinChord = c => c.pre + c.root + c.q + (c.bass ? '/' + c.bass : '') + c.suf;
+function transposeName(n, st, key){ const c = splitChord(n); if (!c || !parseChord(n)) return n; c.root = spell(NI(c.root) + st, key); if (c.bass) c.bass = spell(NI(c.bass) + st, key); return joinChord(c); }
+function snap(){ ced.undo.push(JSON.stringify({ lines: ced.lines, key: ced.key })); if (ced.undo.length > 80) ced.undo.shift(); }
+function selChord(){ const s = ced.sel; if (!s || s.ci == null) return null; return ced.lines[s.li].chords[s.ci]; }
+function cedRender(){
+  cBody.innerHTML = ced.lines.map((L, li) => {
+    if (L.t === 'raw') { const h = HDR.test(L.s); return `<div class="raw${h ? ' h' : ''}">${esc(L.s) || '&nbsp;'}</div>`; }
+    const s = ced.sel && ced.sel.li === li ? ced.sel : null;
+    const chips = L.chords.map((c, ci) => `<span class="chip${s && s.ci === ci ? ' sel' : ''}" data-li="${li}" data-ci="${ci}" style="left:${c.pos}ch">${esc(c.name)}</span>`).join('');
+    const n = Math.max(L.text.length + 6, ...L.chords.map(c => c.pos + c.name.length + 1));
+    let t = ''; for (let p = 0; p < n; p++) { const ch = L.text[p]; t += `<span data-li="${li}" data-p="${p}"${ch === undefined ? ' class="ex' + (s && s.ci == null && s.pos === p ? ' cur' : '') + '"' : (s && s.ci == null && s.pos === p ? ' class="cur"' : '')}>${ch === undefined ? '·' : esc(ch)}</span>`; }
+    return `<div class="cl"><div class="crow">${chips}</div><div class="trow">${t}</div></div>`;
+  }).join('') || '<p class="hint">Cole a letra na caixa de texto e abra o editor de novo.</p>';
+  cedPal();
+}
+function btn(label, attrs, cls = ''){ return `<button class="pb ${cls}" ${attrs}>${esc(label)}</button>`; }
+function cedPal(){
+  const c = selChord(), info = $('#cInfo');
+  if (!ced.sel) info.textContent = 'Toque na sílaba (ou duas vezes acima dela) para pôr um acorde. Segure e arraste para mover; segure parado para apagar.';
+  else if (c) info.innerHTML = `Acorde <b>${esc(c.name)}</b>: troque, ajuste ou mova.`;
+  else info.innerHTML = `Escolha o acorde para a posição marcada.`;
+  $('#pDia').innerHTML = '<b>Do tom</b>' + diatonic(ced.key).map(n => btn(n, `data-ch="${esc(n)}"`, 'dia')).join('');
+  const sp = c ? splitChord(c.name) : null;
+  const MODS = [['m','m'],['7','7'],['7M','7M'],['9','9'],['4','4'],['sus4','sus4'],['6','6'],['°','°'],['add9','add9']];
+  $('#pMod').innerHTML = '<b>Ajuste</b>' + MODS.map(([l, v]) => btn(l, `data-mod="${v}"${c ? '' : ' disabled'}`, 'mod' + (sp && (v === 'm' ? /^m(?!aj)/.test(sp.q) : sp.q.includes(v)) ? ' on' : ''))).join('')
+    + btn('/ baixo', `data-bass="1"${c ? '' : ' disabled'}`, 'mod' + (ced.bassPick ? ' on' : '')) + btn('‹', `data-mv="-1"${c ? '' : ' disabled'}`, 'mod') + btn('›', `data-mv="1"${c ? '' : ' disabled'}`, 'mod')
+    + btn('Escrever…', `data-typ="1"${ced.sel ? '' : ' disabled'}`, 'mod') + btn('Apagar', `data-del="1"${c ? '' : ' disabled'}`, 'mod');
+  const roots = [...new Set(Array.from({ length: 12 }, (_, i) => spell(NI(ced.key.replace(/m$/, '')) + i, ced.key)))];
+  $('#pRoot').innerHTML = `<b>${ced.bassPick ? 'Baixo' : 'Notas'}</b>` + (ced.bassPick ? btn('sem', 'data-bn=""', 'mod') : '') + roots.map(n => btn(n, ced.bassPick ? `data-bn="${n}"` : `data-ch="${n}"`, ced.bassPick ? 'dia' : '')).join('');
+  $('#pRec').innerHTML = ced.recent.length ? '<b>Recentes</b>' + ced.recent.map(n => btn(n, `data-ch="${esc(n)}"`)).join('') : '';
+}
+function useRecent(n){ ced.recent = [n, ...ced.recent.filter(x => x !== n)].slice(0, 10); }
+function putChord(name){
+  const s = ced.sel; if (!s) return;
+  const L = ced.lines[s.li]; snap();
+  if (s.ci != null) { L.chords[s.ci].name = name; }
+  else {
+    const ex = L.chords.findIndex(c => c.pos === s.pos);
+    if (ex >= 0) { L.chords[ex].name = name; s.ci = ex; }
+    else { L.chords.push({ pos: s.pos, name }); L.chords.sort((a, b) => a.pos - b.pos); s.ci = L.chords.findIndex(c => c.pos === s.pos); }
+  }
+  useRecent(name); cedRender();
+}
+cBody.addEventListener('click', e => {
+  if (skipClick) { skipClick = false; return; }
+  const chip = e.target.closest('.chip');
+  if (chip) { ced.sel = { li: +chip.dataset.li, ci: +chip.dataset.ci }; ced.bassPick = false; return cedRender(); }
+  const sp = e.target.closest('.trow span'); if (!sp) return;
+  const li = +sp.dataset.li, p = +sp.dataset.p, L = ced.lines[li];
+  const ci = L.chords.findIndex(c => c.pos === p);
+  ced.sel = ci >= 0 ? { li, ci } : { li, pos: p }; ced.bassPick = false; cedRender();
+});
+// arrastar acorde: segure no acorde e arraste para outra sílaba (ou outra linha)
+let drag = null, skipClick = false;
+function dragTarget(x, y){
+  const el = document.elementFromPoint(x, y), cl = el && el.closest('#cBody .cl'); if (!cl) return null;
+  const spans = cl.querySelectorAll('.trow span'); if (!spans.length) return null;
+  const r0 = spans[0].getBoundingClientRect(), cw = r0.width || 10;
+  const pos = Math.max(0, Math.min(spans.length - 1, Math.round((x - r0.left) / cw - drag.offC)));
+  return { li: +spans[0].dataset.li, pos, span: spans[pos] };
+}
+cBody.addEventListener('pointerdown', e => {
+  skipClick = false;
+  const chip = e.target.closest('.chip'); if (!chip || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const r = chip.getBoundingClientRect(), sp = chip.closest('.cl').querySelector('.trow span');
+  const cw = sp ? sp.getBoundingClientRect().width : 10;
+  drag = { chip, li: +chip.dataset.li, ci: +chip.dataset.ci, x0: e.clientX, y0: e.clientY, offX: e.clientX - r.left, offY: e.clientY - r.top, offC: (e.clientX - r.left) / cw, moved: false, t0: Date.now(), tgt: null, ghost: null };
+  try { chip.setPointerCapture(e.pointerId); } catch (er) {}
+  // segurar parado apaga o acorde
+  drag.hold = setTimeout(() => { if (drag && !drag.moved) chip.classList.add('holding'); }, 250);
+  drag.kill = setTimeout(() => {
+    if (!drag || drag.moved) return;
+    const { li, ci } = drag; drag = null; skipClick = true;
+    snap(); const name = ced.lines[li].chords[ci].name, pos = ced.lines[li].chords[ci].pos;
+    ced.lines[li].chords.splice(ci, 1); ced.sel = { li, pos }; cedRender();
+    $('#cInfo').innerHTML = `Acorde <b>${esc(name)}</b> apagado. Se foi sem querer, toque em Desfazer.`;
+  }, 900);
+});
+cBody.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.moved) {
+    if (Math.hypot(dx, dy) < 6) return;
+    drag.moved = true; clearTimeout(drag.hold); clearTimeout(drag.kill); drag.chip.classList.remove('holding');
+    const g = document.createElement('div'); g.className = 'chip-ghost'; g.textContent = drag.chip.textContent;
+    g.style.font = getComputedStyle(drag.chip).font; document.body.appendChild(g); drag.ghost = g;
+    drag.chip.classList.add('dragging');
+  }
+  e.preventDefault();
+  drag.ghost.style.left = (e.clientX - drag.offX) + 'px'; drag.ghost.style.top = (e.clientY - drag.offY) + 'px';
+  // o acorde cai sobre a sílaba logo abaixo dele
+  const t = dragTarget(e.clientX, e.clientY - drag.offY + drag.ghost.offsetHeight * 1.6);
+  if (drag.tgt && drag.tgt.span) drag.tgt.span.classList.remove('tgt');
+  drag.tgt = t; if (t && t.span) t.span.classList.add('tgt');
+  const br = cBody.getBoundingClientRect();
+  if (e.clientY < br.top + 40) cBody.scrollTop -= 12; else if (e.clientY > br.bottom - 40) cBody.scrollTop += 12;
+});
+function endDrag(commit){
+  if (!drag) return;
+  const d = drag; drag = null;
+  clearTimeout(d.hold); clearTimeout(d.kill); d.chip.classList.remove('holding');
+  if (d.ghost) d.ghost.remove();
+  if (!d.moved) return;
+  skipClick = true;
+  if (!commit || !d.tgt) return cedRender();
+  snap();
+  const from = ced.lines[d.li], c = from.chords.splice(d.ci, 1)[0], to = ced.lines[d.tgt.li];
+  let pos = d.tgt.pos; while (to.chords.some(x => x.pos === pos)) pos++;
+  c.pos = pos; to.chords.push(c); to.chords.sort((a, b) => a.pos - b.pos);
+  ced.sel = { li: d.tgt.li, ci: to.chords.indexOf(c) }; ced.bassPick = false;
+  cedRender();
+}
+cBody.addEventListener('pointerup', () => endDrag(true));
+cBody.addEventListener('pointercancel', () => endDrag(false));
+// toque duplo na faixa acima da letra: novo acorde naquela posição
+let lastTap = { t: 0, x: 0, y: 0 };
+function crowAdd(crow, x){
+  const cl = crow.closest('.cl'), spans = cl.querySelectorAll('.trow span'); if (!spans.length) return;
+  const r0 = spans[0].getBoundingClientRect(), cw = r0.width || 10;
+  const li = +spans[0].dataset.li, pos = Math.max(0, Math.min(spans.length - 1, Math.floor((x - r0.left) / cw)));
+  const ci = ced.lines[li].chords.findIndex(c => c.pos === pos);
+  ced.sel = ci >= 0 ? { li, ci } : { li, pos }; ced.bassPick = false;
+  cedRender();
+  if (ci < 0) openTyping(e => e, matchMedia('(pointer:fine)').matches);
+}
+cBody.addEventListener('pointerdown', e => {
+  const crow = e.target.closest('.crow'); if (!crow || e.target.closest('.chip')) { lastTap.t = 0; return; }
+  const now = Date.now();
+  if (now - lastTap.t < 500 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 32) {
+    lastTap.t = 0; e.preventDefault();
+    const x = e.clientX; setTimeout(() => crowAdd(crow, x), 0);
+  } else lastTap = { t: now, x: e.clientX, y: e.clientY };
+});
+cBody.addEventListener('dblclick', e => e.preventDefault());
+$('#cPal').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const c = selChord();
+  if (b.dataset.ch !== undefined) return putChord(b.dataset.ch);
+  if (b.dataset.bn !== undefined && c) { snap(); const sp = splitChord(c.name); sp.bass = b.dataset.bn; c.name = joinChord(sp); ced.bassPick = false; useRecent(c.name); return cedRender(); }
+  if (b.dataset.bass) { ced.bassPick = !ced.bassPick; return cedPal(); }
+  if (b.dataset.mod && c) {
+    snap(); const sp = splitChord(c.name), v = b.dataset.mod;
+    if (v === 'm') sp.q = /^m(?!aj)/.test(sp.q) ? sp.q.slice(1) : 'm' + sp.q;
+    else if (sp.q.includes(v)) sp.q = sp.q.replace(v, '');
+    else sp.q = sp.q + v;
+    c.name = joinChord(sp); useRecent(c.name); return cedRender();
+  }
+  if (b.dataset.mv && c) { snap(); c.pos = Math.max(0, c.pos + +b.dataset.mv); return cedRender(); }
+  if (b.dataset.del && c) { snap(); const L = ced.lines[ced.sel.li]; L.chords.splice(ced.sel.ci, 1); ced.sel = { li: ced.sel.li, pos: c.pos }; return cedRender(); }
+  if (b.dataset.typ && ced.sel) openTyping(null, true);
+});
+function openTyping(_, focus){
+  const c = selChord(), info = $('#cInfo');
+  info.innerHTML = '<input id="cTyp" style="min-height:40px;font:16px monospace;width:12em;border-radius:8px;border:1px solid var(--line);padding:0 8px" placeholder="Digite ou toque na paleta" autocapitalize="characters" autocorrect="off" spellcheck="false"> <button class="pb mod" id="cTypOk">OK</button>';
+  const inp = $('#cTyp'); if (c) inp.value = c.name; if (focus) inp.focus();
+  const ok = () => { const v = inp.value.trim().replace(/\s+/g, ''); if (v) putChord(v); else cedPal(); };
+  $('#cTypOk').onclick = ok; inp.onkeydown = ev => { if (ev.key === 'Enter') ok(); if (ev.key === 'Escape') cedPal(); };
+}
+function cedTranspose(st){
+  snap();
+  const nk = (() => { const minor = /m$/.test(ced.key); const r = NI(ced.key.replace(/m$/, '')) + st; return normKey(SH[((r % 12) + 12) % 12] + (minor ? 'm' : '')); })();
+  for (const L of ced.lines) {
+    if (L.t === 'ly') for (const c of L.chords) c.name = transposeName(c.name, st, nk);
+    else if (L.s.trim() && !HDR.test(L.s) && classify(L.s.replace(/\{[^}]*\}/g, ''))) {
+      let o = ''; for (const m of L.s.matchAll(TOK)) { if (o.length < m.index) o += ' '.repeat(m.index - o.length); else if (o.length) o += ' '; o += transposeName(m[0], st, nk); } L.s = o;
+    }
+  }
+  for (const L of ced.lines) if (L.t === 'raw') L.s = L.s.replace(/(\bTom\s*:?\s*)([A-G][#b]?m?)\b/i, (m, a) => a + nk);
+  ced.key = nk; $('#cTom').value = nk; ced.recent = []; cedRender();
+}
+$('#cUp').addEventListener('click', () => cedTranspose(1));
+$('#cDn').addEventListener('click', () => cedTranspose(-1));
+$('#cTom').addEventListener('change', e => { ced.key = e.target.value; cedPal(); });
+$('#cUndo').addEventListener('click', () => { const s = ced.undo.pop(); if (!s) return; const o = JSON.parse(s); ced.lines = o.lines; ced.key = o.key; $('#cTom').value = o.key; ced.sel = null; cedRender(); });
+function cedClose(){ cedEl.hidden = true; document.body.style.overflow = ''; }
+$('#cCancel').addEventListener('click', () => { if (ced.undo.length && !ced.armed) { ced.armed = true; $('#cCancel').textContent = 'Descartar?'; setTimeout(() => { ced.armed = false; $('#cCancel').textContent = 'Cancelar'; }, 3000); return; } ced.armed = false; $('#cCancel').textContent = 'Cancelar'; cedClose(); });
+$('#cDone').addEventListener('click', () => { src.value = cedSerialize(); cedClose(); render(); say('Cifra atualizada.'); });
+$('#cOpen').addEventListener('click', () => {
+  if (!src.value.trim()) return say('Cole a letra (com ou sem acordes) na caixa de texto primeiro.');
+  ced = { lines: cedParse(src.value), key: guessKey(src.value), sel: null, undo: [], recent: [] };
+  $('#cTom').innerHTML = KEYS.map(k => `<option${k === ced.key ? ' selected' : ''}>${k}</option>`).join('');
+  if (!KEYS.includes(ced.key)) { ced.key = 'C'; $('#cTom').value = 'C'; }
+  cedEl.hidden = false; document.body.style.overflow = 'hidden'; cedRender();
+});
+
+/* ---------- PDF ---------- */
+const MAP = { '“':'"','”':'"','‘':"'",'’':"'",'–':'-','—':'-','…':'...','→':'->','↑':'^' };
+const latin = s => s.replace(/[“”‘’–—…→↑]/g, c => MAP[c]).replace(/[^\x00-\xff]/g, '?');
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function buildPdf(){
+  const { jsPDF } = window.jspdf;
+  const { title, size, hh, top, colW, cols, pages } = current;
+  const fs = Math.min(10, hh * 0.62);
+  const d = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+  for (let p = 0; p < pages; p++) {
+    if (p) d.addPage();
+    if (title) {
+      d.setFont('helvetica', 'bold'); d.setFontSize(15); d.setTextColor(21, 24, 27);
+      d.text(latin(title) + (pages > 1 ? `  (${p+1}/${pages})` : ''), MG, MG + 12);
+      d.setDrawColor(208, 212, 210); d.line(MG, MG + 19, PW - MG, MG + 19);
+    }
+    d.setDrawColor(227, 230, 228); d.line(PW/2, top, PW/2, PH - MG);
+    for (let c = 0; c < 2; c++) {
+      const col = cols[p * 2 + c]; if (!col) continue;
+      const x = MG + c * (colW + GUT);
+      for (const b of col.bars) { d.setFillColor(...rgb(b.color)); d.roundedRect(x, top + b.y0 + 1, 3, b.y1 - b.y0 - 1, 1.5, 1.5, 'F'); }
+      for (const it of col.items) {
+        if (it.t === 'hdr') {
+          const L = latin(it.label.toUpperCase()), y = top + it.y;
+          d.setFont('helvetica', 'bold'); d.setFontSize(fs);
+          const w = d.getTextWidth(L) + 14;
+          d.setFillColor(...rgb(it.color)); d.roundedRect(x, y + 1, w, hh - 3, 3, 3, 'F');
+          d.setTextColor(255, 255, 255); d.text(L, x + 7, y + hh * 0.68);
+          if (it.note) { d.setFont('helvetica', 'italic'); d.setTextColor(93, 101, 108); d.text(latin(it.note), x + w + 6, y + hh * 0.68); }
+        } else {
+          d.setFontSize(size);
+          const ty = top + it.y + size;
+          if (it.k === 'note') { d.setFontSize(size * 0.95); d.setFont('helvetica', 'bolditalic'); d.setTextColor(29, 78, 216); d.text(latin('» ' + it.s), x + IND, ty); continue; }
+          if (it.k === 'chord') { d.setFont('courier', 'bold'); d.setTextColor(194, 65, 12); }
+          else { d.setFont('courier', 'normal'); d.setTextColor(21, 24, 27); }
+          d.text(latin(it.s), x + IND, ty);
+          if (it.notes) { d.setFontSize(size * 0.95); d.setFont('helvetica', 'bolditalic'); d.setTextColor(29, 78, 216); d.text(latin(noteTxt(it)), x + IND + (it.s.length + 2) * size * 0.6, ty); }
+        }
+      }
+    }
+  }
+  return d.output('arraybuffer');
+}
+function fileName(){
+  const t = (current && current.title || 'cifra').split(/[–\-]/)[0].trim().toLowerCase();
+  const base = t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,'').trim().replace(/\s+/g,' ') || 'cifra';
+  return base + (chordMode === 'baixo' ? ' (baixo).pdf' : ' (cifra).pdf');
+}
+const say = t => { msg.textContent = t; clearTimeout(say.t); say.t = setTimeout(() => msg.textContent = '', 7000); };
+
+let downloads = null;
+$('#save').addEventListener('click', async () => {
+  if (!current || !src.value.trim()) return say('Cole uma cifra primeiro.');
+  if (!window.jspdf) return say('O gerador de PDF não carregou. Recarregue a página.');
+  if (!downloads) return say('Este app não deixa baixar arquivos daqui. Abra a página no navegador ou no computador.');
+  try { await downloads.save({ filename: fileName(), data: buildPdf() }); say('PDF salvo.'); }
+  catch (e) {
+    const code = e && e.code;
+    if (code === 'declined') say('Download cancelado.');
+    else if (code === 'host_unavailable') say('Este app não salva arquivos. Abra a página no navegador ou no computador.');
+    else if (code === 'rate_limited') say('Aguarde um instante e tente de novo.');
+    else say('Não foi possível salvar o PDF aqui.');
+  }
+});
+$('#copy').addEventListener('click', async () => {
+  const s = parse(src.value);
+  const out = [];
+  if (s.title) out.push(s.title.lines[0].s, '');
+  for (const b of s.blocks) { if (b.label) out.push(`[${b.label}]${b.note ? ' ' + b.note : ''}`); out.push(...b.lines.map(l => l.k === 'note' ? `{${l.s}}` : l.s + (l.notes ? ' ' + l.notes.map(n => `{${n}}`).join(' ') : '')), ''); }
+  try { await navigator.clipboard.writeText(out.join('\n').trim()); say('Texto convertido copiado.'); } catch (e) { say('Não consegui copiar neste app.'); }
+});
+$('#file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  say('Lendo ' + f.name + '…');
+  try {
+    currentId = null; nameIn.value = '';
+    if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') src.value = await pdfToText(new Uint8Array(await f.arrayBuffer()));
+    else src.value = await f.text();
+    render(); renderRep(); say('Pronto. Agora marque as partes ou use "Marcar automaticamente".');
+  } catch (err) { say('Não consegui ler esse arquivo. Tente copiar e colar o texto.'); }
+  e.target.value = '';
+});
+let tmr; src.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(render, 300); });
+fitSel.addEventListener('change', render);
+
+/* ---------- repertório (guardado no banco do artifact, ou neste navegador) ---------- */
+const songs = new Map(); let order = [], currentId = null, col = null, mode = 'local';
+const repList = $('#repList'), nameIn = $('#songName'), addBtn = $('#addRev'), repNote = $('#repNote');
+const LKEY = 'cifra-baixo-rep';
+const uidGen = () => 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function loadLocal(){ try { const o = JSON.parse(localStorage.getItem(LKEY) || '{}'); for (const [k, v] of Object.entries(o.songs || {})) songs.set(k, v); order = o.order || []; } catch (e) {} }
+function saveLocal(){ try { localStorage.setItem(LKEY, JSON.stringify({ songs: Object.fromEntries(songs), order })); } catch (e) {} }
+function fixOrder(){ order = order.filter(id => songs.has(id)); for (const id of songs.keys()) if (!order.includes(id)) order.push(id); }
+let queue = Promise.resolve();
+const enqueue = f => (queue = queue.then(f).catch(err => { say(err && err.code === 'quota_exceeded' ? 'O espaço do repertório acabou. Remova músicas antigas.' : 'Não consegui salvar no repertório. Tente de novo.'); }));
+function persistSong(id){ if (mode === 'db') { const d = songs.get(id); enqueue(() => col.doc(id).set(d)); } else saveLocal(); }
+function persistOrder(){ if (mode === 'db') { const o = order.slice(); enqueue(() => col.doc('repertorio').set({ order: o })); } else saveLocal(); }
+function persistDelete(id){ if (mode === 'db') enqueue(() => col.doc(id).delete()); else saveLocal(); }
+
+function songTitle(text){ const s = parse(text); const t = s.title ? s.title.lines[0].s : (text.split('\n').find(l => l.trim() && !HDR.test(l) && !/^\s*\{.*\}\s*$/.test(l) && !classify(l)) || 'Sem nome'); return t.replace(/^\s*(m[uú]sica|t[ií]tulo|cifra)\s*:\s*/i, '').split(/\s+[–-]\s+|\s+Tom:/)[0].trim().slice(0, 80); }
+function syncName(){ if (!currentId && document.activeElement !== nameIn) nameIn.value = src.value.trim() ? songTitle(src.value) : ''; }
+function renderRep(){
+  fixOrder();
+  addBtn.textContent = currentId && songs.has(currentId) ? 'Salvar alterações' : 'Adicionar à revista';
+  if (!order.length) { repList.innerHTML = '<li class="empty" style="display:block;background:none">Nenhuma música ainda. Abra uma cifra, marque as partes e toque em Adicionar à revista.</li>'; return; }
+  repList.innerHTML = order.map((id, i) => {
+    const s = songs.get(id), n = parse(s.text).blocks.length;
+    return `<li class="${id === currentId ? 'on' : ''}" data-id="${esc(id)}"><span class="n">${i + 1}</span><span class="t">${esc(s.title)}<small>${n} página${n === 1 ? '' : 's'}</small></span><span class="b">
+<button class="ib" data-a="play" title="Abrir a revista nesta música" aria-label="Abrir a revista nesta música">▶</button><button class="ib" data-a="edit" title="Editar" aria-label="Editar">✎</button><button class="ib" data-a="up" title="Subir" aria-label="Subir"${i ? '' : ' disabled'}>↑</button><button class="ib" data-a="down" title="Descer" aria-label="Descer"${i < order.length - 1 ? '' : ' disabled'}>↓</button><button class="ib" data-a="del" title="Remover" aria-label="Remover">✕</button></span></li>`;
+  }).join('');
+}
+addBtn.addEventListener('click', () => {
+  if (!src.value.trim()) return say('Cole ou abra uma cifra primeiro.');
+  const title = nameIn.value.trim() || songTitle(src.value);
+  const isNew = !(currentId && songs.has(currentId));
+  if (isNew) currentId = uidGen();
+  songs.set(currentId, { title, text: src.value, updated: Date.now() });
+  if (isNew) order.push(currentId);
+  nameIn.value = title; saveEditor(); renderRep();
+  persistSong(currentId); if (isNew) persistOrder();
+  say(isNew ? `“${title}” entrou na revista, na posição ${order.length}.` : 'Alterações salvas na revista.');
+});
+$('#newSong').addEventListener('click', () => { currentId = null; src.value = ''; nameIn.value = ''; saveEditor(); render(); renderRep(); src.focus(); });
+const armed = new Map();
+repList.addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const id = b.closest('li').dataset.id, i = order.indexOf(id), a = b.dataset.a;
+  if (a === 'edit') { const s = songs.get(id); currentId = id; src.value = s.text; nameIn.value = s.title; saveEditor(); render(); renderRep(); say(`Editando “${s.title}”. Depois toque em Salvar alterações.`); }
+  else if (a === 'up' || a === 'down') { const j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= order.length) return; [order[i], order[j]] = [order[j], order[i]]; renderRep(); persistOrder(); }
+  else if (a === 'play') openRev(id);
+  else if (a === 'del') {
+    if (!armed.get(id)) { armed.set(id, setTimeout(() => { armed.delete(id); renderRep(); }, 3000)); b.textContent = 'Remover?'; b.classList.add('warn'); return; }
+    clearTimeout(armed.get(id)); armed.delete(id);
+    const t = songs.get(id).title, wasText = songs.get(id).text; songs.delete(id); order = order.filter(x => x !== id);
+    if (currentId === id || src.value === wasText) { currentId = null; clearTimeout(asT); src.value = ''; nameIn.value = ''; render(); }
+    renderRep(); persistDelete(id); persistOrder(); saveEditor(); say(`“${t}” saiu da revista.`);
+  }
+});
+let asT = 0;
+function autoSave(now){ // música que já está na revista: salva sozinha ao editar
+  clearTimeout(asT);
+  if (!currentId || !songs.has(currentId) || songs.get(currentId).text === src.value) return;
+  const doIt = () => { if (!currentId || !songs.has(currentId)) return; const sg = songs.get(currentId); if (sg.text === src.value) return; songs.set(currentId, { ...sg, text: src.value, updated: Date.now() }); persistSong(currentId); renderRep(); say('Alterações salvas na revista.'); };
+  if (now) doIt(); else asT = setTimeout(doIt, 1200);
+}
+function saveEditor(){ try { localStorage.setItem('cifra-baixo', src.value); localStorage.setItem('cifra-baixo-cur', currentId || ''); } catch (e) {} }
+async function initStore(){
+  let db = null, user = null, uid = null;
+  try { db = await window.claude?.use?.('db'); user = await window.claude?.use?.('user'); uid = user ? await user.id() : null; } catch (e) { db = null; }
+  if (!db || !uid) { repNote.textContent += ' As músicas ficam guardadas neste navegador.'; return; }
+  const localSongs = new Map(songs), localOrder = order.slice();
+  col = db.collection('data/users/' + uid);
+  let first = true;
+  const t = setTimeout(() => { if (first) repNote.textContent = 'Ainda não consegui carregar o repertório salvo. Verifique a conexão.'; }, 10000);
+  col.onSnapshot(snap => {
+    if (snap.metadata.fromCache && first) return;
+    clearTimeout(t);
+    songs.clear(); let ord = [];
+    for (const d of snap.docs) { const v = d.data(); if (d.id === 'repertorio') ord = Array.isArray(v.order) ? v.order.slice() : []; else if (v && typeof v.text === 'string') songs.set(d.id, { title: String(v.title || 'Sem nome'), text: v.text, updated: v.updated || 0 }); }
+    order = ord;
+    if (first) {
+      first = false; mode = 'db';
+      // leva para a nuvem o que estava só neste navegador
+      let moved = 0;
+      for (const id of localOrder) if (!songs.has(id) && localSongs.has(id)) { songs.set(id, localSongs.get(id)); order.push(id); col && enqueue(() => col.doc(id).set(localSongs.get(id))); moved++; }
+      if (moved) persistOrder();
+      repNote.textContent = 'Cada música entra na ordem da lista. O repertório fica salvo na sua conta: abra esta página em qualquer aparelho.';
+    }
+    renderRep();
+  }, () => { clearTimeout(t); mode = 'local'; repNote.textContent = 'Não consegui acessar o repertório salvo; usando este navegador.'; });
+}
+
+/* ---------- revista ---------- */
+const rev = $('#rev'), track = $('#rvTrack');
+let rpages = [], ridx = 0, lastFocus = null, wake = null;
+const isChorus = b => /refr|coro/i.test(b.eff || b.label || '');
+const blockHTML = b => {
+  const lab = b.label || '';
+  const lines = b.lines.map(l => l.k === 'note' ? `<span class="cm">» ${esc(l.s)}</span>` : (l.k === 'chord' ? `<span class="ch">${esc(l.s)}</span>` : esc(l.s)) + (l.notes ? '  ' + l.notes.map(n => `<span class="cm">» ${esc(n)}</span>`).join(' ') : '')).join('\n');
+  return `<div class="blk" style="--c:${b.color}">${lab || b.note ? `<div class="rpill">${esc(lab.toUpperCase())}${b.note ? `<i>${esc(b.note)}</i>` : ''}</div>` : ''}<pre>${lines || ' '}</pre></div>`;
+};
+const longestOf = bs => Math.max(10, ...bs.flatMap(b => b.lines.map(lineW)), ...bs.map(b => ((b.label || '').length + (b.note || '').length) * 0.75));
+// mede: maior letra (px) em que os blocos cabem numa página, e em quantas colunas
+let meas = null;
+function bestFit(bs, minF = 12, maxF = fontPref ? 80 : 46){
+  if (!meas) { meas = document.createElement('section'); meas.className = 'rpage'; meas.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;pointer-events:none'; meas.innerHTML = '<div class="cols"></div>'; }
+  if (meas.parentNode !== track) track.appendChild(meas);
+  meas.style.width = track.clientWidth + 'px'; meas.style.height = track.clientHeight + 'px';
+  const box = meas.firstChild; box.innerHTML = bs.map(blockHTML).join('');
+  const W = box.clientWidth, L = longestOf(bs);
+  let best = { f: 0, cc: 1 };
+  for (let cc = 1; cc <= 3; cc++) {
+    const gap = 28, colW = (W - gap * (cc - 1)) / cc - 22;
+    let hi = Math.min(maxF, colW / (L * 0.605)), lo = minF;
+    if (hi < lo || hi <= best.f) continue;
+    box.style.columnCount = cc;
+    const fits = f => { box.style.fontSize = f + 'px'; return box.scrollWidth <= box.clientWidth + 1 && box.scrollHeight <= box.clientHeight + 1; };
+    if (fits(hi)) { if (hi > best.f) best = { f: hi, cc }; continue; }
+    if (!fits(lo)) continue;
+    for (let k = 0; k < 7; k++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; }
+    if (lo > best.f) best = { f: lo, cc };
+  }
+  return best;
+}
+let fontPref = null; try { fontPref = +localStorage.getItem('cifra-baixo-fonte') || null; } catch (e) {}
+function splitToFit(b, T){ // quebra um bloco grande em pedaços que cabem na letra T (acorde fica com a linha de baixo)
+  const pairs = []; for (let i = 0; i < b.lines.length; i++) { if (b.lines[i].k === 'chord' && b.lines[i+1] && b.lines[i+1].k === 'text') { pairs.push([b.lines[i], b.lines[i+1]]); i++; } else pairs.push([b.lines[i]]); }
+  const out = []; let chunk = [];
+  const mk = (ls, first) => ({ ...b, lines: ls, label: first ? b.label : '', note: first ? b.note : '' });
+  for (const pr of pairs) {
+    const tryL = chunk.concat(pr);
+    if (chunk.length && bestFit([mk(tryL, !out.length)], T).f < T) { out.push(mk(chunk, !out.length)); chunk = pr.slice(); }
+    else chunk = tryL;
+  }
+  if (chunk.length) out.push(mk(chunk, !out.length));
+  return out;
+}
+function wrapBlock(b, C){ // quebra linhas longas mantendo o acorde em cima da mesma sílaba
+  if (C < 8) return b;
+  const lead = t => t.length - t.trimStart().length;
+  const cutAt = (ch, tx) => {
+    for (let c = C; c >= Math.floor(C * 0.45); c--) {
+      const okT = c >= tx.length || tx[c] === ' ' || tx[c - 1] === ' ';
+      const okC = c >= ch.length || ch[c] === ' ' || ch[c - 1] === ' ';
+      if (okT && okC) return c;
+    }
+    for (let c = C; c >= Math.floor(C * 0.45); c--) if (c >= ch.length || ch[c] === ' ' || ch[c - 1] === ' ') return c;
+    return C;
+  };
+  const out = [];
+  for (let i = 0; i < b.lines.length; i++) {
+    const l = b.lines[i], nx = b.lines[i + 1];
+    if (l.k === 'note') { out.push(l); continue; }
+    const pairNotes = [...(l.notes || []), ...(l.k === 'chord' && nx && nx.k === 'text' && nx.notes ? nx.notes : [])];
+    if (lineW(l) <= C && (!(l.k === 'chord' && nx && nx.k === 'text') || lineW(nx) <= C)) { out.push(l); if (l.k === 'chord' && nx && nx.k === 'text') { out.push(nx); i++; } continue; }
+    let ch, tx;
+    if (l.k === 'chord' && nx && nx.k === 'text') { ch = l.s; tx = nx.s; i++; }
+    else if (l.k === 'chord') { ch = l.s; tx = null; } else { ch = null; tx = l.s; }
+    let a = ch || '', t = tx || '';
+    while (Math.max(a.length, t.length) > C) {
+      const c = ch !== null ? cutAt(a, tx !== null ? t : a) : cutAt('', t);
+      const ha = a.slice(0, c).replace(/\s+$/, ''), ht = t.slice(0, c).replace(/\s+$/, '');
+      if (ch !== null && (ha.trim() || tx === null)) out.push({ k: 'chord', s: ha }); if (tx !== null) out.push({ k: 'text', s: ht });
+      a = a.slice(c); t = t.slice(c);
+      const n = Math.min(tx !== null ? lead(t) : Infinity, ch !== null && a.trim() ? lead(a) : Infinity);
+      if (isFinite(n)) { a = a.slice(Math.min(n, a.length)); t = t.slice(Math.min(n, t.length)); }
+    }
+    if (ch !== null && (a.trim() || tx === null)) out.push({ k: 'chord', s: a }); if (tx !== null) out.push({ k: 'text', s: t });
+    if (pairNotes.length) out.push({ k: 'note', s: pairNotes.join(' · ') });
+  }
+  return { ...b, lines: out };
+}
+function buildPages(){
+  rpages = [];
+  const W = track.clientWidth;
+  const minRead = (W < 500 || track.clientHeight < 500) ? 14 : 19; // menor letra aceitável ao juntar partes
+  const boxW = W - 2 * Math.max(W * 0.025, 10) - 24;
+  order.forEach((id, si) => {
+    const s = songs.get(id), p = parse(s.text);
+    let blocks = p.blocks.length ? p.blocks : [{ label: '', note: '', lines: [], color: '#b8bec3', eff: '' }];
+    const wMax = Math.floor(boxW / (longestOf(blocks) * 0.605) * 2) / 2; // maior letra em que a linha mais longa cabe
+    let T = Math.min(minRead, wMax);
+    if (fontPref) { T = fontPref; if (fontPref > wMax) blocks = blocks.map(b => wrapBlock(b, Math.floor(boxW / (fontPref * 0.605)))); }
+    else if (T < 13) { T = 13; blocks = blocks.map(b => wrapBlock(b, Math.floor(boxW / (13 * 0.605)))); } // linhas longas demais: quebra em vez de encolher
+    // grupos: refrão (com a continuação dele) sempre sozinho; o resto junta enquanto couber
+    let units = [];
+    blocks.forEach((b, bi) => {
+      const ch = isChorus(b), last = units[units.length - 1];
+      if (last && last.ch && ch && !b.label) last.bs.push(b); else units.push({ ch, bs: [b], bi });
+    });
+    { // o que não cabe vai para a página seguinte
+      const out = [];
+      for (const u of units) {
+        if (bestFit(u.bs, T).f >= T) { out.push(u); continue; }
+        let cur = [];
+        for (const b of u.bs) {
+          for (const piece of (bestFit([b], T).f >= T ? [b] : splitToFit(b, T))) {
+            if (cur.length && bestFit(cur.concat(piece), T).f < T) { out.push({ ch: u.ch, bs: cur, bi: u.bi }); cur = []; }
+            cur.push(piece);
+          }
+        }
+        if (cur.length) out.push({ ch: u.ch, bs: cur, bi: u.bi });
+      }
+      units = out;
+    }
+    const groups = [];
+    for (const u of units) {
+      const g = groups[groups.length - 1];
+      if (!u.ch && g && !g.ch) {
+        const tryBs = g.bs.concat(u.bs);
+        if (bestFit(tryBs, T).f >= T) { g.bs = tryBs; continue; }
+      }
+      groups.push({ ch: u.ch, bs: u.bs.slice(), bi: u.bi });
+    }
+    groups.forEach((g, gi) => rpages.push({ id, si, title: s.title, bs: g.bs, bi: g.bi, pi: gi, pn: groups.length, T }));
+  });
+  for (const pg of rpages) {
+    const f = bestFit(pg.bs, 8);
+    pg.fit = fontPref ? { cc: f.cc, f: Math.min(f.f || 8, pg.T) } : f;
+  }
+  meas && meas.remove();
+}
+function setMode(m){
+  chordMode = m; try { localStorage.setItem('cifra-modo', m); } catch (e) {}
+  $('#mBaixo').setAttribute('aria-pressed', m === 'baixo'); $('#mOrig').setAttribute('aria-pressed', m !== 'baixo');
+  $('#rvMode').textContent = m === 'baixo' ? 'Baixo' : 'Original';
+  render(); if (!rev.hidden) relayout();
+}
+$('#mBaixo').addEventListener('click', () => setMode('baixo'));
+$('#mOrig').addEventListener('click', () => setMode('original'));
+$('#rvMode').addEventListener('click', () => setMode(chordMode === 'baixo' ? 'original' : 'baixo'));
+function setFont(v){
+  fontPref = v; try { localStorage.setItem('cifra-baixo-fonte', v ? String(v) : ''); } catch (e) {}
+  $('#fsVal').textContent = v ? v + ' px' : 'Auto';
+  relayout();
+}
+function renderRev(){
+  track.innerHTML = rpages.map(p => `<section class="rpage" aria-label="${esc(p.title)}, página ${p.pi + 1}"><div class="cols" style="column-count:${p.fit.cc};font-size:${Math.max(11, p.fit.f).toFixed(1)}px">${p.bs.map(blockHTML).join('')}</div></section>`).join('');
+}
+const partName = b => b.label || b.eff || 'Parte';
+function updRev(){
+  const p = rpages[ridx]; if (!p) return;
+  const nextSongId = order[p.si + 1];
+  $('#rvSong').textContent = p.title;
+  $('#rvSongPos').textContent = `Música ${p.si + 1} de ${order.length} · página ${p.pi + 1} de ${p.pn}`;
+  const ns = $('#rvNextSong'); ns.textContent = ''; ns.classList.toggle('last', !nextSongId);
+  const k = document.createElement('span'); k.textContent = nextSongId ? 'Próxima música' : 'Fim do repertório';
+  ns.append(k);
+  if (nextSongId) { const b = document.createElement('b'); b.textContent = songs.get(nextSongId).title; ns.append(b); }
+  $('#rvCount').textContent = `${[...new Set(p.bs.map(partName))].join(' · ')}  —  ${ridx + 1}/${rpages.length}`;
+  const n = rpages[ridx + 1], nx = $('#rvNext');
+  nx.classList.toggle('song', !!n && n.si !== p.si);
+  nx.textContent = !n ? 'Última página do repertório' : n.si !== p.si ? `Próxima página: começa “${n.title}”` : `A seguir: ${[...new Set(n.bs.map(partName))].join(' · ')}`;
+  $('#fsVal').textContent = !fontPref ? 'Auto' : Math.round(p.fit.f) + ' px';
+  $('#rvPrev').disabled = ridx === 0; $('#rvNextBtn').disabled = ridx >= rpages.length - 1;
+}
+function go(i, smooth = true){ ridx = Math.max(0, Math.min(rpages.length - 1, i)); track.scrollTo({ left: ridx * track.clientWidth, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' }); updRev(); }
+let scrollRaf = 0;
+track.addEventListener('scroll', () => { cancelAnimationFrame(scrollRaf); scrollRaf = requestAnimationFrame(() => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== ridx && rpages[i]) { ridx = i; updRev(); } }); });
+let lastSize = '', rsT = 0;
+function relayout(keep){
+  const cur = rpages[ridx], key = keep || (cur && { id: cur.id, bi: cur.bi });
+  buildPages(); renderRev();
+  let i = 0;
+  if (key) { let best = -1; rpages.forEach((p, j) => { if (p.id === key.id && p.bi <= key.bi && p.bi > best) { best = p.bi; i = j; } }); }
+  go(i, false);
+}
+const ro = new ResizeObserver(() => {
+  if (rev.hidden) return;
+  const sz = track.clientWidth + 'x' + track.clientHeight; if (sz === lastSize) return; lastSize = sz;
+  clearTimeout(rsT); rsT = setTimeout(() => relayout(), 180);
+});
+ro.observe(track);
+function openRev(startId){
+  autoSave(true);
+  if (!order.length) return say('Adicione pelo menos uma música à revista.');
+  lastFocus = document.activeElement; rev.hidden = false; document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => { lastSize = track.clientWidth + 'x' + track.clientHeight; relayout(startId ? { id: startId, bi: 0 } : (order[0] && { id: order[0], bi: 0 })); track.focus(); });
+  try { navigator.wakeLock?.request('screen').then(w => wake = w).catch(() => {}); } catch (e) {}
+}
+function closeRev(){ rev.hidden = true; document.body.style.overflow = ''; try { wake && wake.release(); } catch (e) {} wake = null; lastFocus && lastFocus.focus && lastFocus.focus(); }
+$('#openRev').addEventListener('click', () => openRev(null));
+$('#rvClose').addEventListener('click', closeRev);
+const curF = () => { const p = rpages[ridx]; if (fontPref) return fontPref; return Math.round(p ? p.fit.f : 20); };
+$('#fsUp').addEventListener('click', () => setFont(Math.min(72, curF() + 3)));
+$('#fsDn').addEventListener('click', () => setFont(Math.max(10, curF() - 3)));
+$('#fsVal').addEventListener('click', () => setFont(null));
+$('#fsVal').textContent = fontPref ? fontPref + ' px' : 'Auto';
+$('#mBaixo').setAttribute('aria-pressed', chordMode === 'baixo'); $('#mOrig').setAttribute('aria-pressed', chordMode !== 'baixo'); $('#rvMode').textContent = chordMode === 'baixo' ? 'Baixo' : 'Original';
+$('#rvPrev').addEventListener('click', () => go(ridx - 1));
+$('#rvNextBtn').addEventListener('click', () => go(ridx + 1));
+document.addEventListener('keydown', e => {
+  if (rev.hidden) return;
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(ridx + 1); }
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(ridx - 1); }
+  else if (e.key === 'Escape') closeRev();
+});
+src.addEventListener('input', syncName);
+
+let saved = null, savedCur = ''; try { saved = localStorage.getItem('cifra-baixo'); savedCur = localStorage.getItem('cifra-baixo-cur') || ''; } catch (e) {}
+loadLocal();
+src.value = saved && saved.trim() ? saved : SAMPLE;
+currentId = savedCur && songs.has(savedCur) ? savedCur : null;
+render(); renderRep();
+nameIn.value = currentId ? songs.get(currentId).title : songTitle(src.value);
+initStore();
+(async () => {
+  try { downloads = await window.claude?.use?.('downloads'); } catch (e) { downloads = null; }
+  if (!downloads) $('#save').title = 'Baixar só funciona no navegador ou no computador';
+})();
+}
+</script>
+</body>
+</html>
