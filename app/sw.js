@@ -1,6 +1,6 @@
 // Guarda o app no aparelho para abrir sem internet.
 // Ao publicar uma versão nova, mude o número abaixo.
-const VERSAO = 'cifra-baixo-20261205-1109';
+const VERSAO = 'cifra-baixo-20261205-1127';
 const ARQUIVOS = [
   './', './index.html', './manifest.webmanifest',
   './lib/jspdf.umd.min.js', './lib/pdf.min.js', './lib/pdf.worker.min.js',
