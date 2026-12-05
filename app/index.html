@@ -44,6 +44,8 @@ button,select,textarea,input{font:inherit;color:inherit}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .seg button:focus-visible{outline:3px solid var(--acc2);outline-offset:-3px}
 .rmode{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;cursor:pointer;font-weight:600;white-space:nowrap}
+.safnote{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:0 max(4vw,16px) 10px;padding:12px 14px;border-radius:12px;background:#fff4d6;color:#4a3b00;border:1px solid #f0d27a;font-size:14px}
+.safnote[hidden]{display:none}
 #msg{min-height:22px;padding:0 max(4vw,16px);font-size:14px;color:var(--acc2);font-weight:600}
 </style>
 <header class="top">
@@ -59,6 +61,7 @@ button,select,textarea,input{font:inherit;color:inherit}
     <button class="btn pri" id="save">Baixar PDF</button>
   </div>
 </header>
+<div class="safnote" id="safNote" hidden><span><b>Você está no Safari.</b> No iPad, o que você salvar aqui não aparece no app do ícone (e vice-versa). Para usar no palco, abra sempre pelo ícone. Para levar as músicas, use Compartilhar repertório → Salvar em Arquivos e, no ícone, Importar repertório.</span><button class="btn" id="safOk">Entendi</button></div>
 <div id="msg" role="status"></div>
 
 <style>
@@ -1399,6 +1402,11 @@ currentId = savedCur && songs.has(savedCur) ? savedCur : null;
 render(); renderRep();
 nameIn.value = currentId ? songs.get(currentId).title : songTitle(src.value);
 initStore();
+try {
+  const inSafari = ('standalone' in navigator) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+  if (inSafari && localStorage.getItem('cifra-aviso-safari') !== 'ok') $('#safNote').hidden = false;
+} catch (e) {}
+$('#safOk').addEventListener('click', () => { $('#safNote').hidden = true; try { localStorage.setItem('cifra-aviso-safari', 'ok'); } catch (e) {} });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
