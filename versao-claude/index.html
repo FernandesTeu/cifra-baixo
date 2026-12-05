@@ -238,8 +238,8 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -943,12 +943,18 @@ $('#copy').addEventListener('click', async () => {
 $('#file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   say('Lendo ' + f.name + '…');
+  const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+  const isTxt = /\.(txt|text|md|cho|chopro|crd)$/i.test(f.name) || /^text\//.test(f.type);
+  if (!isPdf && !isTxt) { say('Esse tipo de arquivo não é aceito. Use PDF ou .txt, ou copie e cole o texto da cifra.'); e.target.value = ''; return; }
   try {
-    currentId = null; nameIn.value = '';
-    if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') src.value = await pdfToText(new Uint8Array(await f.arrayBuffer()));
-    else src.value = await f.text();
+    let txt = isPdf ? await pdfToText(new Uint8Array(await f.arrayBuffer())) : await f.text();
+    if (!txt.trim()) { say(isPdf ? 'Esse PDF não tem texto, parece ser uma imagem escaneada. Copie e cole o texto da cifra.' : 'Esse arquivo está vazio.'); e.target.value = ''; return; }
+    currentId = null; nameIn.value = ''; src.value = txt;
     render(); renderRep(); say('Pronto. Agora marque as partes ou use "Marcar automaticamente".');
-  } catch (err) { say('Não consegui ler esse arquivo. Tente copiar e colar o texto.'); }
+  } catch (err) {
+    console.error(err);
+    say('Não consegui ler esse arquivo (' + String(err && (err.message || err.name) || err).slice(0, 120) + '). Tente copiar e colar o texto.');
+  }
   e.target.value = '';
 });
 let tmr; src.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(render, 300); });
