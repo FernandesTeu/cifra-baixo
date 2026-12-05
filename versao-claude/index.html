@@ -58,6 +58,8 @@ button,select,textarea,input{font:inherit;color:inherit}
 <style>
 .work{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:18px;padding:8px max(4vw,16px) 40px;align-items:start}
 .side{display:grid;gap:18px}
+.work>.full{grid-column:1/-1}
+.full textarea{min-height:38vh;font-size:15px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .box h2{margin:0 0 8px;font-size:15px;font-weight:600;color:var(--mute)}
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
@@ -94,9 +96,17 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .si .dot{width:10px;height:10px;border-radius:3px;flex:none}
 .si .cmdot{width:auto;height:auto;color:#1d4ed8;font-weight:800;background:none}
 .sh{font-size:11px;font-weight:700;color:var(--mute);padding:8px 10px 2px;text-transform:none}
-@media(max-width:860px){.work{grid-template-columns:1fr}.out{order:-1}.part{grid-template-columns:130px minmax(0,1fr)}}
+@media(max-width:860px){.work{grid-template-columns:1fr}.out{order:-1}.work>.full{order:-2}.part{grid-template-columns:130px minmax(0,1fr)}}
 </style>
 <main class="work">
+  <section class="box full">
+    <div class="hrow"><h2>Cifra (pode editar)</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="cOpen">Cifrar</button><button class="btn" id="auto">Marcar automaticamente</button></span></div>
+    <div class="edwrap">
+      <textarea id="src" spellcheck="false" aria-label="Cifra" aria-autocomplete="list" aria-controls="slash"></textarea>
+      <div class="slash" id="slash" role="listbox" hidden></div>
+    </div>
+    <p class="hint">Digite <b>/</b> no começo de uma linha para marcar a parte (Intro, Estrofe, Refrão…) ou um comentário (Cresce, Pausa, Só bumbo…). Depois de um espaço, no meio da linha, a <b>/</b> insere só comentário, que aparece ali mesmo, em azul. A parte vai da marcação até a próxima. Linhas em branco não separam partes, a não ser que você marque. O exemplo é inventado.</p>
+  </section>
   <div class="side">
     <section class="box rep">
       <div class="hrow"><h2>Revista · repertório</h2><button class="btn pri" id="openRev">Abrir revista</button></div>
@@ -107,14 +117,6 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
       </div>
       <ol class="replist" id="repList"></ol>
       <p class="hint" id="repNote">Cada música entra na ordem da lista. Na revista, cada parte vira uma página; ao fim de uma música, a próxima começa.</p>
-    </section>
-    <section class="box">
-      <div class="hrow"><h2>Cifra (pode editar)</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="cOpen">Cifrar</button><button class="btn" id="auto">Marcar automaticamente</button></span></div>
-      <div class="edwrap">
-        <textarea id="src" spellcheck="false" aria-label="Cifra" aria-autocomplete="list" aria-controls="slash"></textarea>
-        <div class="slash" id="slash" role="listbox" hidden></div>
-      </div>
-      <p class="hint">Digite <b>/</b> no começo de uma linha para marcar a parte (Intro, Estrofe, Refrão…) ou um comentário (Cresce, Pausa, Só bumbo…). Depois de um espaço, no meio da linha, a <b>/</b> insere só comentário, que aparece ali mesmo, em azul. A parte vai da marcação até a próxima. Linhas em branco não separam partes, a não ser que você marque. O exemplo é inventado.</p>
     </section>
   </div>
   <section class="box out">
