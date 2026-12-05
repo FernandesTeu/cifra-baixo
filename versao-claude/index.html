@@ -711,7 +711,7 @@ impAsk.addEventListener('click', e => {
   for (const m of list) {
     let id = typeof m.id === 'string' && /^[\w.:-]{1,60}$/.test(m.id) ? m.id : uidGen();
     if (songs.has(id)) id = uidGen();
-    songs.set(id, { title: String(m.title || 'Sem nome').slice(0, 80), text: m.text, updated: Date.now() });
+    songs.set(id, { title: String(m.title || 'Sem nome').slice(0, 80), text: m.text, updated: Date.now(), font: +m.font > 0 ? Math.min(80, +m.font) : null });
     order.push(id); persistSong(id);
   }
   persistOrder(); saveEditor(); renderRep();
@@ -1078,7 +1078,7 @@ addBtn.addEventListener('click', () => {
   const title = nameIn.value.trim() || songTitle(src.value);
   const isNew = !(currentId && songs.has(currentId));
   if (isNew) currentId = uidGen();
-  songs.set(currentId, { title, text: src.value, updated: Date.now() });
+  songs.set(currentId, { ...(songs.get(currentId) || {}), title, text: src.value, updated: Date.now() });
   if (isNew) order.push(currentId);
   nameIn.value = title; saveEditor(); renderRep();
   persistSong(currentId); if (isNew) persistOrder();
@@ -1120,7 +1120,7 @@ async function initStore(){
     if (snap.metadata.fromCache && first) return;
     clearTimeout(t);
     songs.clear(); let ord = [];
-    for (const d of snap.docs) { const v = d.data(); if (d.id === 'repertorio') ord = Array.isArray(v.order) ? v.order.slice() : []; else if (v && typeof v.text === 'string') songs.set(d.id, { title: String(v.title || 'Sem nome'), text: v.text, updated: v.updated || 0 }); }
+    for (const d of snap.docs) { const v = d.data(); if (d.id === 'repertorio') ord = Array.isArray(v.order) ? v.order.slice() : []; else if (v && typeof v.text === 'string') songs.set(d.id, { title: String(v.title || 'Sem nome'), text: v.text, updated: v.updated || 0, font: +v.font > 0 ? +v.font : null }); }
     order = ord;
     if (first) {
       first = false; mode = 'db';
@@ -1166,7 +1166,8 @@ function bestFit(bs, minF = 12, maxF = fontPref ? 80 : 46){
   }
   return best;
 }
-let fontPref = null; try { fontPref = +localStorage.getItem('cifra-baixo-fonte') || null; } catch (e) {}
+let fontPref = null; // tamanho de letra da música sendo montada (null = automático)
+const songFont = id => { const sg = songs.get(id); return sg && +sg.font > 0 ? +sg.font : null; };
 function splitToFit(b, T){ // quebra um bloco grande em pedaços que cabem na letra T (acorde fica com a linha de baixo)
   const pairs = []; for (let i = 0; i < b.lines.length; i++) { if (b.lines[i].k === 'chord' && b.lines[i+1] && b.lines[i+1].k === 'text') { pairs.push([b.lines[i], b.lines[i+1]]); i++; } else pairs.push([b.lines[i]]); }
   const out = []; let chunk = [];
@@ -1220,6 +1221,7 @@ function buildPages(){
   const minRead = (W < 500 || track.clientHeight < 500) ? 14 : 19; // menor letra aceitável ao juntar partes
   const boxW = W - 2 * Math.max(W * 0.025, 10) - 24;
   order.forEach((id, si) => {
+    fontPref = songFont(id);
     const s = songs.get(id), p = parse(s.text);
     let blocks = p.blocks.length ? p.blocks : [{ label: '', note: '', lines: [], color: '#b8bec3', eff: '' }];
     const wMax = Math.floor(boxW / (longestOf(blocks) * 0.605) * 2) / 2; // maior letra em que a linha mais longa cabe
@@ -1259,9 +1261,11 @@ function buildPages(){
     groups.forEach((g, gi) => rpages.push({ id, si, title: s.title, bs: g.bs, bi: g.bi, pi: gi, pn: groups.length, T }));
   });
   for (const pg of rpages) {
+    fontPref = songFont(pg.id);
     const f = bestFit(pg.bs, 8);
     pg.fit = fontPref ? { cc: f.cc, f: Math.min(f.f || 8, pg.T) } : f;
   }
+  fontPref = null;
   meas && meas.remove();
 }
 function setMode(m){
@@ -1273,9 +1277,10 @@ function setMode(m){
 $('#mBaixo').addEventListener('click', () => setMode('baixo'));
 $('#mOrig').addEventListener('click', () => setMode('original'));
 $('#rvMode').addEventListener('click', () => setMode(chordMode === 'baixo' ? 'original' : 'baixo'));
-function setFont(v){
-  fontPref = v; try { localStorage.setItem('cifra-baixo-fonte', v ? String(v) : ''); } catch (e) {}
-  $('#fsVal').textContent = v ? v + ' px' : 'Auto';
+function setFont(v){ // vale só para a música da página atual
+  const p = rpages[ridx]; if (!p) return;
+  const sg = songs.get(p.id); if (!sg) return;
+  songs.set(p.id, { ...sg, font: v || null }); persistSong(p.id);
   relayout();
 }
 function renderRev(){
@@ -1295,7 +1300,8 @@ function updRev(){
   const n = rpages[ridx + 1], nx = $('#rvNext');
   nx.classList.toggle('song', !!n && n.si !== p.si);
   nx.textContent = !n ? 'Última página do repertório' : n.si !== p.si ? `Próxima página: começa “${n.title}”` : `A seguir: ${[...new Set(n.bs.map(partName))].join(' · ')}`;
-  $('#fsVal').textContent = !fontPref ? 'Auto' : Math.round(p.fit.f) + ' px';
+  $('#fsVal').textContent = !songFont(p.id) ? 'Auto' : Math.round(p.fit.f) + ' px';
+  $('#fsVal').title = 'Tamanho da letra desta música (toque para voltar ao automático)';
   $('#rvPrev').disabled = ridx === 0; $('#rvNextBtn').disabled = ridx >= rpages.length - 1;
 }
 function go(i, smooth = true){ ridx = Math.max(0, Math.min(rpages.length - 1, i)); track.scrollTo({ left: ridx * track.clientWidth, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' }); updRev(); }
@@ -1343,11 +1349,11 @@ $('#rvSongBtn').addEventListener('click', () => rvList.hidden ? openList() : clo
 $('#rvListClose').addEventListener('click', closeList);
 $('#rvListBody').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (!b) return; closeList(); go(+b.dataset.go, false); });
 $('#rvNextSong').addEventListener('click', () => { const p = rpages[ridx]; if (!p) return; const i = rpages.findIndex(q => q.si === p.si + 1); if (i >= 0) go(i, false); });
-const curF = () => { const p = rpages[ridx]; if (fontPref) return fontPref; return Math.round(p ? p.fit.f : 20); };
+const curF = () => { const p = rpages[ridx]; if (!p) return 20; return songFont(p.id) || Math.round(p.fit.f); };
 $('#fsUp').addEventListener('click', () => setFont(Math.min(72, curF() + 3)));
 $('#fsDn').addEventListener('click', () => setFont(Math.max(10, curF() - 3)));
 $('#fsVal').addEventListener('click', () => setFont(null));
-$('#fsVal').textContent = fontPref ? fontPref + ' px' : 'Auto';
+$('#fsVal').textContent = 'Auto';
 $('#mBaixo').setAttribute('aria-pressed', chordMode === 'baixo'); $('#mOrig').setAttribute('aria-pressed', chordMode !== 'baixo'); $('#rvMode').textContent = chordMode === 'baixo' ? 'Baixo' : 'Original';
 $('#rvPrev').addEventListener('click', () => go(ridx - 1));
 $('#rvNextBtn').addEventListener('click', () => go(ridx + 1));
