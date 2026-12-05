@@ -58,7 +58,8 @@ button,select,textarea,input{font:inherit;color:inherit}
 <style>
 .work{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:18px;padding:8px max(4vw,16px) 40px;align-items:start}
 .side{display:grid;gap:18px}
-.work>.full{grid-column:1/-1}
+.work>.full,.work>.side,.work>.out{grid-column:1/-1}
+.replist{grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
 .full textarea{min-height:38vh;font-size:15px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .box h2{margin:0 0 8px;font-size:15px;font-weight:600;color:var(--mute)}
