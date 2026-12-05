@@ -18,7 +18,11 @@
    PICTURE: a própria folha convertida, ao vivo, com etiquetas de Refrão/Estrofe coloridas
    COLOUR and TYPE: grafite + papel branco; cada parte com sua cor; Archivo + Courier na folha
    LAYOUT: ações no topo, cifra e partes à esquerda, folha à direita; empilha no celular */
-:root{color-scheme:light dark;--bg:light-dark(#e9ebe8,#16181a);--panel:light-dark(#ffffff,#212427);--ink:light-dark(#15181b,#eceeef);--mute:light-dark(#5d656c,#9aa3aa);--line:light-dark(#cfd4d2,#353a3e);--acc:light-dark(#c2410c,#ff8a4c);--acc2:light-dark(#0f5f63,#5cc7c9)}
+:root{color-scheme:light dark;--bg:var(--ld0);--panel:var(--ld1);--ink:var(--ld2);--mute:var(--ld3);--line:var(--ld4);--acc:var(--ld5);--acc2:var(--ld6)}
+/* cores claro/escuro (compatível com iPads mais antigos, sem light-dark) */
+:root{--ld0:#e9ebe8;--ld1:#ffffff;--ld2:#15181b;--ld3:#5d656c;--ld4:#cfd4d2;--ld5:#c2410c;--ld6:#0f5f63;--ld7:#fbfbfa;--ld8:#f5f6f4;--ld9:#e6e9e6;--ld10:#eef0ee;--ld11:#fbfaf7;--ld12:#1d4ed8;--ld13:#e3ebff;--ld14:#ffd9c4}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ld0:#16181a;--ld1:#212427;--ld2:#eceeef;--ld3:#9aa3aa;--ld4:#353a3e;--ld5:#ff8a4c;--ld6:#5cc7c9;--ld7:#1a1d1f;--ld8:#1b1e20;--ld9:#2a2e31;--ld10:#2c3034;--ld11:#0f1113;--ld12:#7aa7ff;--ld13:#1c2a4a;--ld14:#5a2c14}}
+:root[data-theme=dark]{--ld0:#16181a;--ld1:#212427;--ld2:#eceeef;--ld3:#9aa3aa;--ld4:#353a3e;--ld5:#ff8a4c;--ld6:#5cc7c9;--ld7:#1a1d1f;--ld8:#1b1e20;--ld9:#2a2e31;--ld10:#2c3034;--ld11:#0f1113;--ld12:#7aa7ff;--ld13:#1c2a4a;--ld14:#5a2c14}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
@@ -67,9 +71,9 @@ button,select,textarea,input{font:inherit;color:inherit}
 .box h2{margin:0 0 8px;font-size:15px;font-weight:600;color:var(--mute)}
 .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .hrow h2{margin:0}
-textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px;background:light-dark(#fbfbfa,#1a1d1f);font:14px/1.35 "Courier New",Courier,monospace;white-space:pre;overflow:auto}
+textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--ld7);font:14px/1.35 "Courier New",Courier,monospace;white-space:pre;overflow:auto}
 .parts{display:grid;gap:6px;max-height:52vh;overflow:auto;padding-right:2px}
-.part{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px 6px 10px;border-radius:10px;border-left:5px solid var(--c,#9aa3aa);background:light-dark(#f5f6f4,#1b1e20)}
+.part{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px 6px 10px;border-radius:10px;border-left:5px solid var(--c,#9aa3aa);background:var(--ld8)}
 .part select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 6px;font-size:16px;width:100%}
 .part span{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
 .part span b{color:var(--ink);font-weight:600}
@@ -82,20 +86,20 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .addrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .addrow input{flex:1 1 180px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font-size:16px}
 .replist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.replist li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 4px 4px 10px;border-radius:10px;background:light-dark(#f5f6f4,#1b1e20);border:1px solid transparent}
+.replist li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 4px 4px 10px;border-radius:10px;background:var(--ld8);border:1px solid transparent}
 .replist li.on{border-color:var(--acc)}
 .replist .n{font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums}
 .replist .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .replist .t small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .replist .b{display:flex;gap:2px}
 .ib{min-width:40px;min-height:44px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:17px;color:var(--mute)}
-.ib:hover{background:light-dark(#e6e9e6,#2a2e31);color:var(--ink)}
+.ib:hover{background:var(--ld9);color:var(--ink)}
 .ib.warn{color:#be123c;font-size:13px;font-weight:700}
 .empty{color:var(--mute);font-size:14px;padding:6px 2px}
 .edwrap{position:relative}
 .slash{position:absolute;z-index:20;width:220px;max-height:260px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px -10px rgba(0,0,0,.4);padding:4px}
 .si{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:8px;cursor:pointer;font-size:15px}
-.si.on{background:light-dark(#eef0ee,#2c3034)}
+.si.on{background:var(--ld10)}
 .si .dot{width:10px;height:10px;border-radius:3px;flex:none}
 .si .cmdot{width:auto;height:auto;color:#1d4ed8;font-weight:800;background:none}
 .sh{font-size:11px;font-weight:700;color:var(--mute);padding:8px 10px 2px;text-transform:none}
@@ -136,7 +140,7 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
   </section>
 </main>
 <style>
-.rev{position:fixed;inset:0;z-index:50;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:light-dark(#fbfaf7,#0f1113);color:var(--ink)}
+.rev{position:fixed;inset:0;z-index:50;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--ld11);color:var(--ink)}
 .rev[hidden]{display:none}
 .rbar{display:flex;align-items:center;gap:10px 14px;padding:calc(8px + env(safe-area-inset-top)) max(3vw,10px,env(safe-area-inset-right)) 8px max(3vw,10px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--panel)}
 .rbar .song{flex:1;min-width:0}
@@ -145,7 +149,7 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .rbar .nextsong{max-width:42%;padding:5px 12px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;line-height:1.2}
 .rbar .nextsong span{display:block;opacity:.9;font-weight:600}
 .rbar .nextsong b{display:block;font-size:clamp(14px,1.8vw,17px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rbar .nextsong.last{background:light-dark(#e6e9e6,#2a2e31);color:var(--mute)}
+.rbar .nextsong.last{background:var(--ld9);color:var(--mute)}
 .fsz{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
 .fsz button{min-width:44px;min-height:48px;border:0;background:none;cursor:pointer;font-weight:700;font-size:15px}
 .fsz #fsVal{min-width:58px;font-size:13px;font-weight:600;color:var(--mute);border-inline:1px solid var(--line)}
@@ -164,7 +168,7 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .rpill i{font-weight:400;font-style:italic;letter-spacing:0;opacity:.9;margin-left:.6em}
 .rpage pre{margin:0;font-family:"Courier New",Courier,monospace;line-height:1.18;white-space:pre}
 .rpage pre .ch{color:var(--acc);font-weight:700}
-.rpage pre .cm{color:light-dark(#1d4ed8,#7aa7ff);font:italic 700 .9em -apple-system,Arial,sans-serif;background:light-dark(#e3ebff,#1c2a4a);border-radius:.25em;padding:0 .3em}
+.rpage pre .cm{color:var(--ld12);font:italic 700 .9em -apple-system,Arial,sans-serif;background:var(--ld13);border-radius:.25em;padding:0 .3em}
 .rfoot{display:flex;align-items:center;gap:10px;padding:6px max(3vw,10px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(3vw,10px,env(safe-area-inset-left));border-top:1px solid var(--line);background:var(--panel)}
 .rfoot .mid{flex:1;min-width:0;text-align:center}
 .rfoot .cnt{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -172,7 +176,7 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .rclose{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px;cursor:pointer;font-weight:600}
 </style>
 <style>
-.ced{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:light-dark(#fbfaf7,#0f1113);color:var(--ink)}
+.ced{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--ld11);color:var(--ink)}
 .ced[hidden]{display:none}
 .cbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:calc(8px + env(safe-area-inset-top)) max(3vw,10px) 8px;border-bottom:1px solid var(--line);background:var(--panel)}
 .cbar h2{margin:0;font-size:18px;flex:1;min-width:120px}
@@ -191,7 +195,7 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .trow{white-space:pre;min-width:max-content}
 .trow span{cursor:pointer;border-radius:3px}
 .trow span.ex{color:var(--line)}
-.trow span.cur{background:light-dark(#ffd9c4,#5a2c14);box-shadow:inset 0 -3px 0 var(--acc)}
+.trow span.cur{background:var(--ld14);box-shadow:inset 0 -3px 0 var(--acc)}
 .raw{white-space:pre;color:var(--mute);font-size:.85em;margin:0 0 10px}
 .raw.h{color:var(--ink);font:700 14px/1.2 -apple-system,system-ui,sans-serif;margin-top:16px}
 .cpal{border-top:1px solid var(--line);background:var(--panel);padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));display:grid;gap:6px;max-height:46vh;overflow:auto}
