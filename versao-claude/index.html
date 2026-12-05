@@ -137,7 +137,25 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .rev{position:fixed;inset:0;z-index:50;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--ld11);color:var(--ink)}
 .rev[hidden]{display:none}
 .rbar{display:flex;align-items:center;gap:10px 14px;padding:8px max(3vw,10px);border-bottom:1px solid var(--line);background:var(--panel)}
-.rbar .song{flex:1;min-width:0}
+.rbar .song{flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 6px;margin-left:-6px;border-radius:8px;cursor:pointer;color:inherit;font:inherit}
+.rbar .song:hover,.rbar .song:focus-visible{background:var(--bg)}
+.rbar .song .caret{font-size:.7em;color:var(--mute)}
+.rbar .nextsong{border:0;cursor:pointer;text-align:right;font:inherit}
+.rbar .nextsong.last{cursor:default}
+.rbar .nextsong span::after{content:' ›'}
+.rbar .nextsong.last span::after{content:''}
+.rlist{position:absolute;z-index:5;top:0;left:0;bottom:0;width:min(420px,92vw);background:var(--panel);border-right:1px solid var(--line);box-shadow:12px 0 40px -18px rgba(0,0,0,.5);display:grid;grid-template-rows:auto minmax(0,1fr);padding-top:env(safe-area-inset-top)}
+.rlist[hidden]{display:none}
+.rlhead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
+.rlbody{overflow:auto;padding:8px 10px 24px}
+.rls{margin:6px 0 12px}
+.rls>button{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;border:0;border-radius:10px;background:var(--bg);padding:0 12px;font:600 16px/1.2 -apple-system,system-ui,sans-serif;color:var(--ink);cursor:pointer;text-align:left}
+.rls>button.on{outline:2px solid var(--acc)}
+.rls>button i{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;min-width:1.4em}
+.rlp{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 0 32px}
+.rlp button{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:14px;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.rlp button::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--c)}
+.rlp button.on{background:var(--ink);color:var(--bg)}
 .rbar .song b{display:block;font-size:clamp(16px,2.4vw,22px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rbar .song span,.rfoot .nx{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .rbar .nextsong{max-width:42%;padding:5px 12px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;line-height:1.2}
@@ -226,12 +244,16 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 </div>
 <div class="rev" id="rev" hidden role="dialog" aria-label="Revista">
   <div class="rbar">
-    <div class="song"><b id="rvSong"></b><span id="rvSongPos"></span></div>
-    <div class="nextsong" id="rvNextSong"></div>
+    <button class="song" id="rvSongBtn" aria-haspopup="dialog" title="Ver todas as músicas"><b><span id="rvSong"></span> <span class="caret">▾</span></b><span id="rvSongPos"></span></button>
+    <button class="nextsong" id="rvNextSong" title="Ir para a próxima música"></button>
  <button class="rmode" id="rvMode" title="Trocar entre notas do baixo e cifra original">Baixo</button>
     <button class="rclose" id="rvClose" aria-label="Fechar revista"><span class="lg">Fechar</span><span class="sm">✕</span></button>
   </div>
   <div class="rtrack" id="rvTrack" tabindex="0"></div>
+  <div class="rlist" id="rvList" hidden role="dialog" aria-label="Músicas da revista">
+    <div class="rlhead"><b>Repertório</b><button class="rclose" id="rvListClose" aria-label="Fechar lista">✕</button></div>
+    <div class="rlbody" id="rvListBody"></div>
+  </div>
   <div class="rfoot">
     <button class="rnav" id="rvPrev" aria-label="Página anterior">‹</button>
     <div class="mid"><span class="cnt" id="rvCount"></span><span class="nx" id="rvNext"></span></div>
@@ -1238,9 +1260,27 @@ function openRev(startId){
   requestAnimationFrame(() => { lastSize = track.clientWidth + 'x' + track.clientHeight; relayout(startId ? { id: startId, bi: 0 } : (order[0] && { id: order[0], bi: 0 })); track.focus(); });
   try { navigator.wakeLock?.request('screen').then(w => wake = w).catch(() => {}); } catch (e) {}
 }
-function closeRev(){ rev.hidden = true; document.body.style.overflow = ''; try { wake && wake.release(); } catch (e) {} wake = null; lastFocus && lastFocus.focus && lastFocus.focus(); }
+function closeRev(){ rvList.hidden = true; rev.hidden = true; document.body.style.overflow = ''; try { wake && wake.release(); } catch (e) {} wake = null; lastFocus && lastFocus.focus && lastFocus.focus(); }
 $('#openRev').addEventListener('click', () => openRev(null));
 $('#rvClose').addEventListener('click', closeRev);
+// navegar entre músicas sem passar página por página
+const rvList = $('#rvList');
+function openList(){
+  const cur = rpages[ridx]; let html = '';
+  order.forEach((id, si) => {
+    const idxs = rpages.map((p, i) => p.si === si ? i : -1).filter(i => i >= 0); if (!idxs.length) return;
+    html += `<div class="rls"><button data-go="${idxs[0]}" class="${cur && cur.si === si ? 'on' : ''}"><i>${si + 1}</i>${esc(rpages[idxs[0]].title)}</button><div class="rlp">`
+      + idxs.map(i => { const p = rpages[i], b = p.bs.find(x => x.label || x.eff) || p.bs[0]; const lab = [...new Set(p.bs.map(partName))].join(' · '); return `<button data-go="${i}" style="--c:${b.color}" class="${i === ridx ? 'on' : ''}">${esc(lab)}</button>`; }).join('')
+      + '</div></div>';
+  });
+  $('#rvListBody').innerHTML = html; rvList.hidden = false;
+  const on = rvList.querySelector('.rls>button.on'); on && on.scrollIntoView({ block: 'center' });
+}
+const closeList = () => { rvList.hidden = true; };
+$('#rvSongBtn').addEventListener('click', () => rvList.hidden ? openList() : closeList());
+$('#rvListClose').addEventListener('click', closeList);
+$('#rvListBody').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (!b) return; closeList(); go(+b.dataset.go, false); });
+$('#rvNextSong').addEventListener('click', () => { const p = rpages[ridx]; if (!p) return; const i = rpages.findIndex(q => q.si === p.si + 1); if (i >= 0) go(i, false); });
 const curF = () => { const p = rpages[ridx]; if (fontPref) return fontPref; return Math.round(p ? p.fit.f : 20); };
 $('#fsUp').addEventListener('click', () => setFont(Math.min(72, curF() + 3)));
 $('#fsDn').addEventListener('click', () => setFont(Math.max(10, curF() - 3)));
@@ -1253,7 +1293,7 @@ document.addEventListener('keydown', e => {
   if (rev.hidden) return;
   if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(ridx + 1); }
   else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(ridx - 1); }
-  else if (e.key === 'Escape') closeRev();
+  else if (e.key === 'Escape') { if (!rvList.hidden) rvList.hidden = true; else closeRev(); }
 });
 src.addEventListener('input', syncName);
 
