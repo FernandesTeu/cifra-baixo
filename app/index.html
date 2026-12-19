@@ -252,6 +252,12 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .trow span.cur{background:var(--ld14);box-shadow:inset 0 -3px 0 var(--acc)}
 .raw{white-space:pre;color:var(--mute);font-size:.85em;margin:0 0 10px}
 .raw.h{color:var(--ink);font:700 14px/1.2 -apple-system,system-ui,sans-serif;margin-top:16px}
+.raw[data-li]{cursor:pointer;border-radius:6px}
+.raw.h{color:var(--c,var(--ink))}
+.raw.cmk{color:#1d4ed8;font:italic 700 15px/1.3 -apple-system,system-ui,sans-serif}
+.raw.on{outline:3px solid var(--acc);outline-offset:2px}
+.pb.mk{border-color:var(--c);color:var(--c)}
+.pb.cmk{color:#1d4ed8;border-color:#93b4f5}
 .cpal{border-top:1px solid var(--line);background:var(--panel);padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));display:grid;gap:6px;max-height:46vh;overflow:auto}
 .prow{display:flex;gap:6px;overflow-x:auto;align-items:center;scrollbar-width:none}
 .prow::-webkit-scrollbar{display:none}
@@ -282,6 +288,8 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
     <div class="prow" id="pMod"></div>
     <div class="prow" id="pRoot"></div>
     <div class="prow" id="pRec"></div>
+    <div class="prow" id="pSec"></div>
+    <div class="prow" id="pCm"></div>
   </div>
 </div>
 <div class="rev" id="rev" hidden role="dialog" aria-label="Revista">
@@ -806,7 +814,7 @@ function snap(){ ced.undo.push(JSON.stringify({ lines: ced.lines, key: ced.key }
 function selChord(){ const s = ced.sel; if (!s || s.ci == null) return null; return ced.lines[s.li].chords[s.ci]; }
 function cedRender(){
   cBody.innerHTML = ced.lines.map((L, li) => {
-    if (L.t === 'raw') { const h = HDR.test(L.s); return `<div class="raw${h ? ' h' : ''}">${esc(L.s) || '&nbsp;'}</div>`; }
+    if (L.t === 'raw') { const h = HDR.test(L.s), cm = /^\s*\{[^}]*\}\s*$/.test(L.s), on = ced.sel && ced.sel.raw && ced.sel.li === li; return `<div class="raw${h ? ' h' : ''}${cm ? ' cmk' : ''}${on ? ' on' : ''}" data-li="${li}"${h ? ` style="--c:${colorOf((L.s.match(HDR) || [])[1])}"` : ''}>${esc(L.s) || '&nbsp;'}</div>`; }
     const s = ced.sel && ced.sel.li === li ? ced.sel : null;
     const chips = L.chords.map((c, ci) => `<span class="chip${s && s.ci === ci ? ' sel' : ''}" data-li="${li}" data-ci="${ci}" style="left:${c.pos}ch">${esc(c.name)}</span>`).join('');
     const n = Math.max(L.text.length + 6, ...L.chords.map(c => c.pos + c.name.length + 1));
@@ -818,7 +826,8 @@ function cedRender(){
 function btn(label, attrs, cls = ''){ return `<button class="pb ${cls}" ${attrs}>${esc(label)}</button>`; }
 function cedPal(){
   const c = selChord(), info = $('#cInfo');
-  if (!ced.sel) info.textContent = 'Toque na sílaba (ou duas vezes acima dela) para pôr um acorde. Segure e arraste para mover; segure parado para apagar.';
+  if (!ced.sel) info.textContent = 'Toque na sílaba (ou duas vezes acima dela) para pôr um acorde. Segure e arraste para mover; segure parado para apagar. Para marcar partes e comentários, toque numa linha e use Parte/Comentário.';
+  else if (ced.sel.raw) info.textContent = (isMark(ced.lines[ced.sel.li].s) || HDR.test(ced.lines[ced.sel.li].s)) ? 'Marcação selecionada: troque por outra ou apague.' : 'Linha selecionada: escolha uma parte ou um comentário para pôr acima dela.';
   else if (c) info.innerHTML = `Acorde <b>${esc(c.name)}</b>: troque, ajuste ou mova.`;
   else info.innerHTML = `Escolha o acorde para a posição marcada.`;
   $('#pDia').innerHTML = '<b>Do tom</b>' + diatonic(ced.key).map(n => btn(n, `data-ch="${esc(n)}"`, 'dia')).join('');
@@ -829,11 +838,34 @@ function cedPal(){
     + btn('Escrever…', `data-typ="1"${ced.sel ? '' : ' disabled'}`, 'mod') + btn('Apagar', `data-del="1"${c ? '' : ' disabled'}`, 'mod');
   const roots = [...new Set(Array.from({ length: 12 }, (_, i) => spell(NI(ced.key.replace(/m$/, '')) + i, ced.key)))];
   $('#pRoot').innerHTML = `<b>${ced.bassPick ? 'Baixo' : 'Notas'}</b>` + (ced.bassPick ? btn('sem', 'data-bn=""', 'mod') : '') + roots.map(n => btn(n, ced.bassPick ? `data-bn="${n}"` : `data-ch="${n}"`, ced.bassPick ? 'dia' : '')).join('');
+  const s0 = ced.sel, mk0 = s0 && s0.raw && (isMark(ced.lines[s0.li].s) || HDR.test(ced.lines[s0.li].s));
+  $('#pSec').innerHTML = !s0 ? '' : '<b>Parte</b>' + LABELS.map(t => `<button class="pb mod mk" data-sec="${esc(t)}" style="--c:${colorOf(t)}">${esc(t)}</button>`).join('') + btn('Outra…', 'data-secx="1"', 'mod') + (mk0 ? btn('Apagar marcação', 'data-rmk="1"', 'mod') : '');
+  $('#pCm').innerHTML = !s0 ? '' : '<b>Coment.</b>' + COMMENTS.map(t => btn('» ' + t, `data-cm="${esc(t)}"`, 'mod cmk')).join('') + btn('Outro…', 'data-cmx="1"', 'mod');
   $('#pRec').innerHTML = ced.recent.length ? '<b>Recentes</b>' + ced.recent.map(n => btn(n, `data-ch="${esc(n)}"`)).join('') : '';
 }
 function useRecent(n){ ced.recent = [n, ...ced.recent.filter(x => x !== n)].slice(0, 10); }
+const isMark = s => /^\s*\[[^\]]*\]\s*$/.test(s) || /^\s*\{[^}]*\}\s*$/.test(s);
+function putMark(txt){ // parte [..] ou comentário {..}: acima da linha marcada, ou no lugar da marcação marcada
+  const s = ced.sel; if (!s) return; snap();
+  const L = ced.lines[s.li];
+  if (s.raw && txt[0] === '[' && HDR.test(L.s)) { const r = L.s.match(HDR)[2].trim(); L.s = txt + (r ? ' ' + r : ''); }
+  else if (s.raw && isMark(L.s)) L.s = txt;
+  else {
+    const prev = ced.lines[s.li - 1];
+    if (txt[0] === '[' && prev && prev.t === 'raw' && /^\s*\[[^\]]*\]\s*$/.test(prev.s)) prev.s = txt;
+    else { ced.lines.splice(s.li, 0, { t: 'raw', s: txt }); s.li++; }
+  }
+  cedRender();
+}
+function askMark(kind){
+  const info = $('#cInfo');
+  info.innerHTML = `<input id="cMk" style="min-height:40px;font:16px -apple-system,system-ui,sans-serif;width:14em;border-radius:8px;border:1px solid var(--line);padding:0 8px" placeholder="${kind === 'sec' ? 'Nome da parte' : 'Comentário'}"> <button class="pb mod" id="cMkOk">OK</button>`;
+  const inp = $('#cMk'); inp.focus();
+  const ok = () => { const v = inp.value.trim().replace(/[\[\]{}]/g, ''); if (v) putMark(kind === 'sec' ? '[' + v + ']' : '{' + v + '}'); else cedPal(); };
+  $('#cMkOk').onclick = ok; inp.onkeydown = ev => { if (ev.key === 'Enter') ok(); if (ev.key === 'Escape') cedPal(); };
+}
 function putChord(name){
-  const s = ced.sel; if (!s) return;
+  const s = ced.sel; if (!s || s.raw) return;
   const L = ced.lines[s.li]; snap();
   if (s.ci != null) { L.chords[s.ci].name = name; }
   else {
@@ -847,6 +879,8 @@ cBody.addEventListener('click', e => {
   if (skipClick) { skipClick = false; return; }
   const chip = e.target.closest('.chip');
   if (chip) { ced.sel = { li: +chip.dataset.li, ci: +chip.dataset.ci }; ced.bassPick = false; return cedRender(); }
+  const rw = e.target.closest('.raw[data-li]');
+  if (rw) { ced.sel = { li: +rw.dataset.li, raw: true }; ced.bassPick = false; return cedRender(); }
   const sp = e.target.closest('.trow span'); if (!sp) return;
   const li = +sp.dataset.li, p = +sp.dataset.p, L = ced.lines[li];
   const ci = L.chords.findIndex(c => c.pos === p);
@@ -936,6 +970,10 @@ cBody.addEventListener('pointerdown', e => {
 cBody.addEventListener('dblclick', e => e.preventDefault());
 $('#cPal').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.sec !== undefined) return putMark('[' + b.dataset.sec + ']');
+  if (b.dataset.cm !== undefined) return putMark('{' + b.dataset.cm + '}');
+  if (b.dataset.secx || b.dataset.cmx) return askMark(b.dataset.secx ? 'sec' : 'cm');
+  if (b.dataset.rmk && ced.sel) { snap(); const L = ced.lines[ced.sel.li], h = L.s.match(HDR), r = h ? h[2].trim() : ''; if (r) L.s = r; else ced.lines.splice(ced.sel.li, 1); ced.sel = null; return cedRender(); }
   const c = selChord();
   if (b.dataset.ch !== undefined) return putChord(b.dataset.ch);
   if (b.dataset.bn !== undefined && c) { snap(); const sp = splitChord(c.name); sp.bass = b.dataset.bn; c.name = joinChord(sp); ced.bassPick = false; useRecent(c.name); return cedRender(); }
