@@ -206,6 +206,11 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .rlast.ult{background:#ff1f45;box-shadow:0 0 18px rgba(255,31,69,.85);animation:rpulse 1s ease-in-out infinite alternate}
 @keyframes rpulse{from{transform:scale(1);box-shadow:0 0 8px rgba(255,31,69,.6)}to{transform:scale(1.07);box-shadow:0 0 26px rgba(255,31,69,1)}}
 .rlast .sm{display:none}
+.rseg{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.rseg button{min-height:44px;padding:0 12px;border:0;background:none;font-weight:700;font-size:15px;color:var(--mute);cursor:pointer}
+.rseg button[data-m=baixo][aria-pressed=true],#mBaixo[aria-pressed=true]{background:var(--acc);color:#fff}
+.rseg button[data-m=original][aria-pressed=true],#mOrig[aria-pressed=true]{background:#2563eb;color:#fff}
+@media(max-width:600px){.rseg button{padding:0 8px;font-size:13px}}
 #rvEdit{background:var(--acc2);border-color:var(--acc2);color:#fff}
 #rvEdit .sm{display:none}
 .rbar .song{min-width:24%}
@@ -307,7 +312,7 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
     <span class="rlast" id="rvLast" hidden></span>
     <button class="nextsong" id="rvNextSong" title="Ir para a próxima música"></button>
  <button class="rmode" id="rvEdit" title="Editar e mover os acordes desta música" aria-label="Editar cifra"><span class="lg">✎ Editar</span><span class="sm">✎</span></button>
- <button class="rmode" id="rvMode" title="Trocar entre notas do baixo e cifra original">Baixo</button>
+ <div class="rseg" id="rvMode" role="group" aria-label="Acordes exibidos"><button data-m="baixo" aria-pressed="true">Baixo</button><button data-m="original" aria-pressed="false">Original</button></div>
     <button class="rclose" id="rvClose" aria-label="Fechar revista"><span class="lg">Fechar</span><span class="sm">✕</span></button>
     <div class="rprog" id="rvProg" aria-hidden="true"></div>
   </div>
@@ -1406,12 +1411,12 @@ function buildSong(id){
 function setMode(m){
   chordMode = m; try { localStorage.setItem('cifra-modo', m); } catch (e) {}
   $('#mBaixo').setAttribute('aria-pressed', m === 'baixo'); $('#mOrig').setAttribute('aria-pressed', m !== 'baixo');
-  $('#rvMode').textContent = m === 'baixo' ? 'Baixo' : 'Original';
+  $('#rvMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
   render(); if (!rev.hidden) relayout();
 }
 $('#mBaixo').addEventListener('click', () => setMode('baixo'));
 $('#mOrig').addEventListener('click', () => setMode('original'));
-$('#rvMode').addEventListener('click', () => setMode(chordMode === 'baixo' ? 'original' : 'baixo'));
+$('#rvMode').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b && b.dataset.m !== chordMode) setMode(b.dataset.m); });
 let fsScope = 'pagina'; try { fsScope = localStorage.getItem('cifra-fonte-escopo') === 'musica' ? 'musica' : 'pagina'; } catch (e) {}
 function setFont(v, pp){ // vale para a página atual ou para a música atual
   const p = pp || rpages[ridx]; if (!p) return;
@@ -1533,7 +1538,7 @@ $('#fsDn').addEventListener('click', () => bumpFont(-3));
 $('#fsVal').addEventListener('click', () => { clearTimeout(fsT); fsPend = fsPage = null; setFont(null); });
 $('#fsScope').addEventListener('click', () => { fsScope = fsScope === 'pagina' ? 'musica' : 'pagina'; try { localStorage.setItem('cifra-fonte-escopo', fsScope); } catch (e) {} updRev(); });
 $('#fsVal').textContent = 'Auto';
-$('#mBaixo').setAttribute('aria-pressed', chordMode === 'baixo'); $('#mOrig').setAttribute('aria-pressed', chordMode !== 'baixo'); $('#rvMode').textContent = chordMode === 'baixo' ? 'Baixo' : 'Original';
+$('#mBaixo').setAttribute('aria-pressed', chordMode === 'baixo'); $('#mOrig').setAttribute('aria-pressed', chordMode !== 'baixo'); $('#rvMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === chordMode));
 $('#rvPrev').addEventListener('click', () => go(ridx - 1));
 $('#rvNextBtn').addEventListener('click', () => go(ridx + 1));
 document.addEventListener('keydown', e => {
