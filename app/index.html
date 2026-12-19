@@ -193,15 +193,18 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 @media(max-width:600px){.rclose .lg{display:none}.rclose .sm{display:inline}.rclose{padding:0 12px}.rbar{gap:8px}.rbar .nextsong{max-width:38%;padding:4px 9px}.rmode{padding:0 9px}}
 .rfoot .nx.song{color:var(--acc);font-weight:700}
 .rbar{position:relative}
-.rprog{position:absolute;left:0;right:0;bottom:-1px;height:5px;display:flex;gap:3px;padding:0 max(3vw,10px);pointer-events:none}
-.rprog i{flex:1;border-radius:3px;background:var(--line)}
-.rprog i.done{background:var(--acc2)}
-.rprog i.cur{background:var(--acc)}
-.rprog.end i.done,.rprog.end i.cur{background:#be123c}
-.rlast{flex:none;padding:6px 11px;border-radius:999px;font:800 13px/1.1 Archivo,system-ui,sans-serif;letter-spacing:.02em;color:#fff;white-space:nowrap}
+.rprog{position:absolute;left:0;right:0;bottom:-5px;height:9px;display:flex;gap:4px;padding:0 max(3vw,10px);pointer-events:none;z-index:2}
+.rprog i{flex:1;border-radius:5px;background:var(--line)}
+.rprog.go{color:#22c55e}.rprog.pen{color:#fbbf24}.rprog.end{color:#ff2d4b}
+.rprog.go i.done,.rprog.go i.cur{background:#16c45a}
+.rprog.pen i.done,.rprog.pen i.cur{background:#ffb000}
+.rprog.end i.done,.rprog.end i.cur{background:#ff1f45}
+.rprog i.cur{box-shadow:0 0 12px 2px currentColor}
+.rlast{flex:none;padding:8px 14px;border-radius:999px;font:800 15px/1.1 Archivo,system-ui,sans-serif;letter-spacing:.03em;color:#fff;white-space:nowrap}
 .rlast[hidden]{display:none}
-.rlast.pen{background:#b45309}
-.rlast.ult{background:#be123c}
+.rlast.pen{background:#ffb000;color:#1a1200;box-shadow:0 0 16px rgba(255,176,0,.8)}
+.rlast.ult{background:#ff1f45;box-shadow:0 0 18px rgba(255,31,69,.85);animation:rpulse 1s ease-in-out infinite alternate}
+@keyframes rpulse{from{transform:scale(1);box-shadow:0 0 8px rgba(255,31,69,.6)}to{transform:scale(1.07);box-shadow:0 0 26px rgba(255,31,69,1)}}
 .rlast .sm{display:none}
 @media(max-width:600px){.rlast .lg{display:none}.rlast .sm{display:inline}.rlast{padding:5px 8px;font-size:12px}}
 .rtrack{position:relative;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -1360,7 +1363,7 @@ function updRev(){
   else if (last) { rl.hidden = false; rl.className = 'rlast ult'; rl.innerHTML = p.pn > 1 ? '<span class="lg">ÚLTIMA PÁGINA</span><span class="sm">Última</span>' : '<span class="lg">PÁGINA ÚNICA</span><span class="sm">Única</span>'; }
   else if (p.pi === p.pn - 2) { rl.hidden = false; rl.className = 'rlast pen'; rl.innerHTML = '<span class="lg">FALTA 1 PÁGINA</span><span class="sm">Falta 1</span>'; }
   else rl.hidden = true;
-  const pr = $('#rvProg'); pr.classList.toggle('end', last && !p.stub);
+  const pr = $('#rvProg'); pr.className = 'rprog' + (p.stub ? '' : last ? ' end' : p.pi === p.pn - 2 ? ' pen' : ' go');
   pr.innerHTML = p.stub ? '' : Array.from({ length: p.pn }, (_, k) => `<i class="${k < p.pi ? 'done' : k === p.pi ? 'cur' : ''}"></i>`).join('');
   const ns = $('#rvNextSong'); ns.textContent = ''; ns.classList.toggle('last', !nextSongId);
   const k = document.createElement('span'); k.textContent = nextSongId ? 'Próxima música' : 'Fim do repertório';
