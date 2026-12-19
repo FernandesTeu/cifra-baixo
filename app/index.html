@@ -1242,14 +1242,26 @@ function wrapBlock(b, C){ // quebra linhas longas mantendo o acorde em cima da m
   }
   return { ...b, lines: out };
 }
-function buildPages(onlyId){ // onlyId: refaz só essa música e reaproveita as outras
-  const prev = onlyId ? rpages : [];
+const songCache = new Map(); // páginas prontas de cada música
+const songSig = id => { const s = songs.get(id); return [track.clientWidth, track.clientHeight, chordMode, s.text, s.font || '', JSON.stringify(s.pageFonts || {})].join('|'); };
+function buildPages(need){ // need: músicas a montar agora; as outras usam o que já está pronto ou ficam para depois
   rpages = [];
+  order.forEach((id, si) => {
+    const s = songs.get(id), sig = songSig(id), c = songCache.get(id);
+    let pgs;
+    if (c && c.sig === sig) pgs = c.pages;
+    else if (!need || need.has(id)) { pgs = buildSong(id); songCache.set(id, { sig, pages: pgs }); }
+    else pgs = [{ id, title: s.title, bs: [], bi: 0, pi: 0, pn: 1, key: '0.0', o: 0, T: 0, stub: true, fit: { cc: 1, f: 20 } }];
+    pgs.forEach(p => rpages.push({ ...p, si }));
+  });
+  meas && meas.remove();
+}
+function buildSong(id){
+  const out = [];
   const W = track.clientWidth;
   const minRead = (W < 500 || track.clientHeight < 500) ? 14 : 19; // menor letra aceitável ao juntar partes
   const boxW = W - 2 * Math.max(W * 0.025, 10) - 24;
-  order.forEach((id, si) => {
-    if (onlyId && id !== onlyId) { const old = prev.filter(p => p.id === id); if (old.length) { old.forEach(p => rpages.push({ ...p, si })); return; } }
+  {
     fontPref = songFont(id);
     const s = songs.get(id), p = parse(s.text);
     let blocks = p.blocks.length ? p.blocks : [{ label: '', note: '', lines: [], color: '#b8bec3', eff: '' }];
@@ -1290,16 +1302,15 @@ function buildPages(onlyId){ // onlyId: refaz só essa música e reaproveita as 
       if (!cur.length) cur.push(q.shift());
       pages.push({ bs: cur.map(x => x.b), bi: first.bi, key, o, ch: cur[0].ch });
     }
-    pages.forEach((g, gi) => rpages.push({ id, si, title: s.title, bs: g.bs, bi: g.bi, pi: gi, pn: pages.length, T, key: g.key, o: g.o }));
-  });
-  for (const pg of rpages) {
-    if (pg.fit) continue; // página reaproveitada
+    pages.forEach((g, gi) => out.push({ id, title: s.title, bs: g.bs, bi: g.bi, pi: gi, pn: pages.length, T, key: g.key, o: g.o }));
+  }
+  for (const pg of out) {
     fontPref = pg.o || songFont(pg.id);
     const f = bestFit(pg.bs, 8);
     pg.fit = pg.o ? { cc: f.cc, f: Math.min(f.f || 8, pg.o) } : fontPref ? { cc: f.cc, f: Math.min(f.f || 8, pg.T) } : f;
   }
   fontPref = null;
-  meas && meas.remove();
+  return out;
 }
 function setMode(m){
   chordMode = m; try { localStorage.setItem('cifra-modo', m); } catch (e) {}
@@ -1317,14 +1328,15 @@ function setFont(v, pp){ // vale para a página atual ou para a música atual
   if (fsScope === 'pagina') { const pf = { ...(sg.pageFonts || {}) }; if (v) pf[p.key] = v; else delete pf[p.key]; songs.set(p.id, { ...sg, pageFonts: pf }); }
   else songs.set(p.id, { ...sg, font: v || null });
   persistSong(p.id);
-  relayout(null, p.id);
+  relayout(null, new Set([p.id]));
 }
 function renderRev(){
-  track.innerHTML = rpages.map(p => `<section class="rpage" aria-label="${esc(p.title)}, página ${p.pi + 1}"><div class="cols" style="column-count:${p.fit.cc};font-size:${Math.max(11, p.fit.f).toFixed(1)}px">${p.bs.map(blockHTML).join('')}</div></section>`).join('');
+  track.innerHTML = rpages.map(p => `<section class="rpage" aria-label="${esc(p.title)}, página ${p.pi + 1}"><div class="cols" style="column-count:${p.fit.cc};font-size:${Math.max(11, p.fit.f).toFixed(1)}px">${p.stub ? '<p class="hint">Carregando…</p>' : p.bs.map(blockHTML).join('')}</div></section>`).join('');
 }
 const partName = b => b.label || b.eff || 'Parte';
 function updRev(){
   const p = rpages[ridx]; if (!p) return;
+  if (p.stub) { clearTimeout(fillT); fillT = setTimeout(() => relayout(null, new Set([p.id])), 0); }
   const nextSongId = order[p.si + 1];
   $('#rvSong').textContent = p.title;
   $('#rvSongPos').textContent = `Música ${p.si + 1} de ${order.length} · página ${p.pi + 1} de ${p.pn}`;
@@ -1345,14 +1357,24 @@ function go(i, smooth = true){ ridx = Math.max(0, Math.min(rpages.length - 1, i)
 let scrollRaf = 0;
 track.addEventListener('scroll', () => { cancelAnimationFrame(scrollRaf); scrollRaf = requestAnimationFrame(() => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== ridx && rpages[i]) { ridx = i; updRev(); } }); });
 let lastSize = '', rsT = 0;
-function relayout(keep, onlyId){
+function relayout(keep, need){ // monta primeiro só a música da tela; as outras vêm logo depois
   const cur = rpages[ridx], key = keep || (cur && { id: cur.id, bi: cur.bi, k: cur.key });
-  buildPages(onlyId); renderRev();
+  buildPages(need || new Set(key ? [key.id] : order.slice(0, 1))); renderRev();
   let i = 0;
   const exact = key && key.k ? rpages.findIndex(p => p.id === key.id && p.key === key.k) : -1;
   if (exact >= 0) i = exact;
   else if (key) { let best = -1; rpages.forEach((p, j) => { if (p.id === key.id && p.bi <= key.bi && p.bi > best) { best = p.bi; i = j; } }); }
   go(i, false);
+  fillRest();
+}
+let fillT = 0;
+function fillRest(){ // monta as outras músicas aos poucos, sem travar a tela
+  clearTimeout(fillT);
+  if (rev.hidden) return;
+  const cur = rpages[ridx], at = cur ? cur.si : 0;
+  const rot = order.slice(at).concat(order.slice(0, at));
+  const id = rot.find(i => { const c = songCache.get(i); return !c || c.sig !== songSig(i); });
+  if (id) fillT = setTimeout(() => { if (!rev.hidden) relayout(null, new Set([id])); }, 40);
 }
 const ro = new ResizeObserver(() => {
   if (rev.hidden) return;
@@ -1367,7 +1389,7 @@ function openRev(startId){
   requestAnimationFrame(() => { lastSize = track.clientWidth + 'x' + track.clientHeight; relayout(startId ? { id: startId, bi: 0 } : (order[0] && { id: order[0], bi: 0 })); track.focus(); });
   try { navigator.wakeLock?.request('screen').then(w => wake = w).catch(() => {}); } catch (e) {}
 }
-function closeRev(){ rvList.hidden = true; rev.hidden = true; document.body.style.overflow = ''; try { wake && wake.release(); } catch (e) {} wake = null; lastFocus && lastFocus.focus && lastFocus.focus(); }
+function closeRev(){ clearTimeout(fillT); rvList.hidden = true; rev.hidden = true; document.body.style.overflow = ''; try { wake && wake.release(); } catch (e) {} wake = null; lastFocus && lastFocus.focus && lastFocus.focus(); }
 $('#openRev').addEventListener('click', () => openRev(null));
 $('#rvClose').addEventListener('click', closeRev);
 // navegar entre músicas sem passar página por página
@@ -1377,7 +1399,7 @@ function openList(){
   order.forEach((id, si) => {
     const idxs = rpages.map((p, i) => p.si === si ? i : -1).filter(i => i >= 0); if (!idxs.length) return;
     html += `<div class="rls"><button data-go="${idxs[0]}" class="${cur && cur.si === si ? 'on' : ''}"><i>${si + 1}</i>${esc(rpages[idxs[0]].title)}</button><div class="rlp">`
-      + idxs.map(i => { const p = rpages[i], b = p.bs.find(x => x.label || x.eff) || p.bs[0]; const lab = [...new Set(p.bs.map(partName))].join(' · '); return `<button data-go="${i}" style="--c:${b.color}" class="${i === ridx ? 'on' : ''}">${esc(lab)}</button>`; }).join('')
+      + idxs.map(i => { const p = rpages[i], b = p.bs.find(x => x.label || x.eff) || p.bs[0] || { color: '#b8bec3' }; const lab = [...new Set(p.bs.map(partName))].join(' · ') || '…'; return `<button data-go="${i}" style="--c:${b.color}" class="${i === ridx ? 'on' : ''}">${esc(lab)}</button>`; }).join('')
       + '</div></div>';
   });
   $('#rvListBody').innerHTML = html; rvList.hidden = false;
