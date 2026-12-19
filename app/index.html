@@ -263,6 +263,8 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .raw.on{outline:3px solid var(--acc);outline-offset:2px}
 .pb.mk{border-color:var(--c);color:var(--c)}
 .pb.cmk{color:#1d4ed8;border-color:#93b4f5}
+.pb.acc{font:800 19px "Courier New",Courier,monospace;min-width:52px;border-color:var(--acc);color:var(--acc)}
+.pb.acc.on{background:var(--acc);color:#fff}
 .ced.mk #pDia,.ced.mk #pMod,.ced.mk #pRoot,.ced.mk #pRec{display:none}
 .ced:not(.mk) #pSec,.ced:not(.mk) #pCm{display:none}
 .slot{display:none}
@@ -848,7 +850,7 @@ function cedPal(){
   $('#pDia').innerHTML = '<b>Do tom</b>' + diatonic(ced.key).map(n => btn(n, `data-ch="${esc(n)}"`, 'dia')).join('');
   const sp = c ? splitChord(c.name) : null;
   const MODS = [['m','m'],['7','7'],['7M','7M'],['9','9'],['4','4'],['sus4','sus4'],['6','6'],['°','°'],['add9','add9']];
-  $('#pMod').innerHTML = '<b>Ajuste</b>' + MODS.map(([l, v]) => btn(l, `data-mod="${v}"${c ? '' : ' disabled'}`, 'mod' + (sp && (v === 'm' ? /^m(?!aj)/.test(sp.q) : sp.q.includes(v)) ? ' on' : ''))).join('')
+  $('#pMod').innerHTML = '<b>Ajuste</b>' + btn('#', `data-acc="#"${c ? '' : ' disabled'}`, 'acc' + (sp && sp.root.endsWith('#') ? ' on' : '')) + btn('b', `data-acc="b"${c ? '' : ' disabled'}`, 'acc' + (sp && sp.root.length > 1 && sp.root.endsWith('b') ? ' on' : '')) + MODS.map(([l, v]) => btn(l, `data-mod="${v}"${c ? '' : ' disabled'}`, 'mod' + (sp && (v === 'm' ? /^m(?!aj)/.test(sp.q) : sp.q.includes(v)) ? ' on' : ''))).join('')
     + btn('/ baixo', `data-bass="1"${c ? '' : ' disabled'}`, 'mod' + (ced.bassPick ? ' on' : '')) + btn('‹', `data-mv="-1"${c ? '' : ' disabled'}`, 'mod') + btn('›', `data-mv="1"${c ? '' : ' disabled'}`, 'mod')
     + btn('Escrever…', `data-typ="1"${ced.sel ? '' : ' disabled'}`, 'mod') + btn('Apagar', `data-del="1"${c ? '' : ' disabled'}`, 'mod');
   const roots = [...new Set(Array.from({ length: 12 }, (_, i) => spell(NI(ced.key.replace(/m$/, '')) + i, ced.key)))];
@@ -1001,6 +1003,11 @@ $('#cPal').addEventListener('click', e => {
   const c = selChord();
   if (b.dataset.ch !== undefined) return putChord(b.dataset.ch);
   if (b.dataset.bn !== undefined && c) { snap(); const sp = splitChord(c.name); sp.bass = b.dataset.bn; c.name = joinChord(sp); ced.bassPick = false; useRecent(c.name); return cedRender(); }
+  if (b.dataset.acc && c) { // sustenido/bemol na nota do acorde (ou no baixo, se estiver escolhendo o baixo)
+    snap(); const sp = splitChord(c.name), k = ced.bassPick && sp.bass ? 'bass' : 'root', a = b.dataset.acc, n = sp[k];
+    const nat = n[0], cur = n.slice(1); sp[k] = nat + (cur === a ? '' : a);
+    c.name = joinChord(sp); useRecent(c.name); return cedRender();
+  }
   if (b.dataset.bass) { ced.bassPick = !ced.bassPick; return cedPal(); }
   if (b.dataset.mod && c) {
     snap(); const sp = splitChord(c.name), v = b.dataset.mod;
