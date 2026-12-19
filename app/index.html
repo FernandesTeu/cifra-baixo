@@ -187,6 +187,7 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .fsz #fsScope{min-width:64px;font-size:12px;font-weight:700;color:var(--acc);border-right:1px solid var(--line)}
 .fsz #fsVal{min-width:58px;font-size:13px;font-weight:600;color:var(--mute);border-inline:1px solid var(--line)}
 .fsz button:focus-visible{outline:3px solid var(--acc2);outline-offset:-3px}
+.rev,.rev button{touch-action:manipulation}
 @media(max-width:600px){.fsz button{min-width:38px}.fsz #fsScope{min-width:50px;font-size:11px}.fsz #fsVal{min-width:48px}.rfoot{gap:6px}}
 .rclose .sm{display:none}
 @media(max-width:600px){.rclose .lg{display:none}.rclose .sm{display:inline}.rclose{padding:0 12px}.rbar{gap:8px}.rbar .nextsong{max-width:38%;padding:4px 9px}.rmode{padding:0 9px}}
@@ -1146,12 +1147,14 @@ const blockHTML = b => {
 };
 const longestOf = bs => Math.max(10, ...bs.flatMap(b => b.lines.map(lineW)), ...bs.map(b => ((b.label || '').length + (b.note || '').length) * 0.75));
 // mede: maior letra (px) em que os blocos cabem numa página, e em quantas colunas
-let meas = null;
+let meas = null; const fitCache = new Map();
 function bestFit(bs, minF = 12, maxF = fontPref ? 80 : 46){
   if (!meas) { meas = document.createElement('section'); meas.className = 'rpage'; meas.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;pointer-events:none'; meas.innerHTML = '<div class="cols"></div>'; }
   if (meas.parentNode !== track) track.appendChild(meas);
+  const html = bs.map(blockHTML).join(''), ck = track.clientWidth + 'x' + track.clientHeight + '|' + minF + '|' + maxF + '|' + html;
+  const hit = fitCache.get(ck); if (hit) return hit;
   meas.style.width = track.clientWidth + 'px'; meas.style.height = track.clientHeight + 'px';
-  const box = meas.firstChild; box.innerHTML = bs.map(blockHTML).join('');
+  const box = meas.firstChild; box.innerHTML = html;
   const W = box.clientWidth, L = longestOf(bs);
   let best = { f: 0, cc: 1 };
   for (let cc = 1; cc <= 3; cc++) {
@@ -1165,6 +1168,8 @@ function bestFit(bs, minF = 12, maxF = fontPref ? 80 : 46){
     for (let k = 0; k < 7; k++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; }
     if (lo > best.f) best = { f: lo, cc };
   }
+  if (fitCache.size > 3000) fitCache.clear();
+  fitCache.set(ck, best);
   return best;
 }
 let fontPref = null; // tamanho de letra da música sendo montada (null = automático)
@@ -1237,12 +1242,14 @@ function wrapBlock(b, C){ // quebra linhas longas mantendo o acorde em cima da m
   }
   return { ...b, lines: out };
 }
-function buildPages(){
+function buildPages(onlyId){ // onlyId: refaz só essa música e reaproveita as outras
+  const prev = onlyId ? rpages : [];
   rpages = [];
   const W = track.clientWidth;
   const minRead = (W < 500 || track.clientHeight < 500) ? 14 : 19; // menor letra aceitável ao juntar partes
   const boxW = W - 2 * Math.max(W * 0.025, 10) - 24;
   order.forEach((id, si) => {
+    if (onlyId && id !== onlyId) { const old = prev.filter(p => p.id === id); if (old.length) { old.forEach(p => rpages.push({ ...p, si })); return; } }
     fontPref = songFont(id);
     const s = songs.get(id), p = parse(s.text);
     let blocks = p.blocks.length ? p.blocks : [{ label: '', note: '', lines: [], color: '#b8bec3', eff: '' }];
@@ -1259,12 +1266,13 @@ function buildPages(){
     while (q.length && guard++ < 2000) {
       const first = q[0], key = first.bi + '.' + (first.b._off || 0), o = +pf[key] || 0, PT = o || T;
       const prevFP = fontPref; if (o) fontPref = o;
+      const manual = !!(o || songFont(id)); // tamanho escolhido à mão: aproveita o espaço com o que vem depois, mesmo de outra parte
       const C = Math.floor(boxW / (PT * 0.605));
       const prep = it => (o && longestOf([it.b]) > C) ? { ...it, b: wrapBlock(it.b, C) } : it;
       const cur = [];
       while (q.length) {
         const it = prep(q[0]);
-        if (cur.length && !(it.ch ? (cur[0].ch && it.u === cur[0].u) : !cur[0].ch)) break;
+        if (cur.length && !manual && !(it.ch ? (cur[0].ch && it.u === cur[0].u) : !cur[0].ch)) break;
         const bs = cur.map(x => x.b);
         if (bestFit(bs.concat(it.b), PT).f >= PT) { cur.push(it); q.shift(); continue; }
         if (!cur.length) { // nem sozinho cabe: divide o bloco
@@ -1272,7 +1280,7 @@ function buildPages(){
           q.shift(); q.unshift(...pieces.map(pb => ({ ...it, b: pb })));
           cur.push(q.shift()); continue;
         }
-        if (o) { // página com tamanho próprio: aproveita o espaço com parte do próximo bloco
+        if (manual) { // tamanho escolhido à mão: aproveita o espaço com parte do próximo bloco
           const part = partialFit(bs, it.b, PT);
           if (part) { q.shift(); q.unshift({ ...it, b: part.rest }); cur.push({ ...it, b: part.head }); }
         }
@@ -1285,6 +1293,7 @@ function buildPages(){
     pages.forEach((g, gi) => rpages.push({ id, si, title: s.title, bs: g.bs, bi: g.bi, pi: gi, pn: pages.length, T, key: g.key, o: g.o }));
   });
   for (const pg of rpages) {
+    if (pg.fit) continue; // página reaproveitada
     fontPref = pg.o || songFont(pg.id);
     const f = bestFit(pg.bs, 8);
     pg.fit = pg.o ? { cc: f.cc, f: Math.min(f.f || 8, pg.o) } : fontPref ? { cc: f.cc, f: Math.min(f.f || 8, pg.T) } : f;
@@ -1302,13 +1311,13 @@ $('#mBaixo').addEventListener('click', () => setMode('baixo'));
 $('#mOrig').addEventListener('click', () => setMode('original'));
 $('#rvMode').addEventListener('click', () => setMode(chordMode === 'baixo' ? 'original' : 'baixo'));
 let fsScope = 'pagina'; try { fsScope = localStorage.getItem('cifra-fonte-escopo') === 'musica' ? 'musica' : 'pagina'; } catch (e) {}
-function setFont(v){ // vale para a página atual ou para a música atual
-  const p = rpages[ridx]; if (!p) return;
+function setFont(v, pp){ // vale para a página atual ou para a música atual
+  const p = pp || rpages[ridx]; if (!p) return;
   const sg = songs.get(p.id); if (!sg) return;
   if (fsScope === 'pagina') { const pf = { ...(sg.pageFonts || {}) }; if (v) pf[p.key] = v; else delete pf[p.key]; songs.set(p.id, { ...sg, pageFonts: pf }); }
   else songs.set(p.id, { ...sg, font: v || null });
   persistSong(p.id);
-  relayout();
+  relayout(null, p.id);
 }
 function renderRev(){
   track.innerHTML = rpages.map(p => `<section class="rpage" aria-label="${esc(p.title)}, página ${p.pi + 1}"><div class="cols" style="column-count:${p.fit.cc};font-size:${Math.max(11, p.fit.f).toFixed(1)}px">${p.bs.map(blockHTML).join('')}</div></section>`).join('');
@@ -1336,9 +1345,9 @@ function go(i, smooth = true){ ridx = Math.max(0, Math.min(rpages.length - 1, i)
 let scrollRaf = 0;
 track.addEventListener('scroll', () => { cancelAnimationFrame(scrollRaf); scrollRaf = requestAnimationFrame(() => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== ridx && rpages[i]) { ridx = i; updRev(); } }); });
 let lastSize = '', rsT = 0;
-function relayout(keep){
+function relayout(keep, onlyId){
   const cur = rpages[ridx], key = keep || (cur && { id: cur.id, bi: cur.bi, k: cur.key });
-  buildPages(); renderRev();
+  buildPages(onlyId); renderRev();
   let i = 0;
   const exact = key && key.k ? rpages.findIndex(p => p.id === key.id && p.key === key.k) : -1;
   if (exact >= 0) i = exact;
@@ -1380,9 +1389,19 @@ $('#rvListClose').addEventListener('click', closeList);
 $('#rvListBody').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (!b) return; closeList(); go(+b.dataset.go, false); });
 $('#rvNextSong').addEventListener('click', () => { const p = rpages[ridx]; if (!p) return; const i = rpages.findIndex(q => q.si === p.si + 1); if (i >= 0) go(i, false); });
 const curF = () => { const p = rpages[ridx]; if (!p) return 20; return fsScope === 'pagina' ? (p.o || Math.round(p.fit.f)) : (songFont(p.id) || Math.round(p.fit.f)); };
-$('#fsUp').addEventListener('click', () => setFont(Math.min(72, curF() + 3)));
-$('#fsDn').addEventListener('click', () => setFont(Math.max(10, curF() - 3)));
-$('#fsVal').addEventListener('click', () => setFont(null));
+// toques seguidos em A+/A- somam e o recálculo roda uma vez só, logo depois
+let fsPend = null, fsPage = null, fsT = 0;
+function bumpFont(d){
+  if (!rpages[ridx]) return;
+  if (fsPend == null) { fsPend = curF(); fsPage = rpages[ridx]; }
+  fsPend = Math.max(10, Math.min(72, fsPend + d));
+  $('#fsVal').textContent = fsPend + ' px';
+  clearTimeout(fsT);
+  fsT = setTimeout(() => { const v = fsPend, p = fsPage; fsPend = fsPage = null; setFont(v, p); }, 300);
+}
+$('#fsUp').addEventListener('click', () => bumpFont(3));
+$('#fsDn').addEventListener('click', () => bumpFont(-3));
+$('#fsVal').addEventListener('click', () => { clearTimeout(fsT); fsPend = fsPage = null; setFont(null); });
 $('#fsScope').addEventListener('click', () => { fsScope = fsScope === 'pagina' ? 'musica' : 'pagina'; try { localStorage.setItem('cifra-fonte-escopo', fsScope); } catch (e) {} updRev(); });
 $('#fsVal').textContent = 'Auto';
 $('#mBaixo').setAttribute('aria-pressed', chordMode === 'baixo'); $('#mOrig').setAttribute('aria-pressed', chordMode !== 'baixo'); $('#rvMode').textContent = chordMode === 'baixo' ? 'Baixo' : 'Original';
