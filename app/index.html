@@ -192,6 +192,18 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .rclose .sm{display:none}
 @media(max-width:600px){.rclose .lg{display:none}.rclose .sm{display:inline}.rclose{padding:0 12px}.rbar{gap:8px}.rbar .nextsong{max-width:38%;padding:4px 9px}.rmode{padding:0 9px}}
 .rfoot .nx.song{color:var(--acc);font-weight:700}
+.rbar{position:relative}
+.rprog{position:absolute;left:0;right:0;bottom:-1px;height:5px;display:flex;gap:3px;padding:0 max(3vw,10px);pointer-events:none}
+.rprog i{flex:1;border-radius:3px;background:var(--line)}
+.rprog i.done{background:var(--acc2)}
+.rprog i.cur{background:var(--acc)}
+.rprog.end i.done,.rprog.end i.cur{background:#be123c}
+.rlast{flex:none;padding:6px 11px;border-radius:999px;font:800 13px/1.1 Archivo,system-ui,sans-serif;letter-spacing:.02em;color:#fff;white-space:nowrap}
+.rlast[hidden]{display:none}
+.rlast.pen{background:#b45309}
+.rlast.ult{background:#be123c}
+.rlast .sm{display:none}
+@media(max-width:600px){.rlast .lg{display:none}.rlast .sm{display:inline}.rlast{padding:5px 8px;font-size:12px}}
 .rtrack{position:relative;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .rtrack::-webkit-scrollbar{display:none}
 .rtrack:focus{outline:none}
@@ -267,9 +279,11 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 <div class="rev" id="rev" hidden role="dialog" aria-label="Revista">
   <div class="rbar">
     <button class="song" id="rvSongBtn" aria-haspopup="dialog" title="Ver todas as músicas"><b><span id="rvSong"></span> <span class="caret">▾</span></b><span id="rvSongPos"></span></button>
+    <span class="rlast" id="rvLast" hidden></span>
     <button class="nextsong" id="rvNextSong" title="Ir para a próxima música"></button>
  <button class="rmode" id="rvMode" title="Trocar entre notas do baixo e cifra original">Baixo</button>
     <button class="rclose" id="rvClose" aria-label="Fechar revista"><span class="lg">Fechar</span><span class="sm">✕</span></button>
+    <div class="rprog" id="rvProg" aria-hidden="true"></div>
   </div>
   <div class="rtrack" id="rvTrack" tabindex="0"></div>
   <div class="rlist" id="rvList" hidden role="dialog" aria-label="Músicas da revista">
@@ -1340,6 +1354,14 @@ function updRev(){
   const nextSongId = order[p.si + 1];
   $('#rvSong').textContent = p.title;
   $('#rvSongPos').textContent = `Música ${p.si + 1} de ${order.length} · página ${p.pi + 1} de ${p.pn}`;
+  // destaque do fim da música: barra de páginas + aviso de penúltima/última
+  const last = p.pi === p.pn - 1, rl = $('#rvLast');
+  if (p.stub) rl.hidden = true;
+  else if (last) { rl.hidden = false; rl.className = 'rlast ult'; rl.innerHTML = p.pn > 1 ? '<span class="lg">ÚLTIMA PÁGINA</span><span class="sm">Última</span>' : '<span class="lg">PÁGINA ÚNICA</span><span class="sm">Única</span>'; }
+  else if (p.pi === p.pn - 2) { rl.hidden = false; rl.className = 'rlast pen'; rl.innerHTML = '<span class="lg">FALTA 1 PÁGINA</span><span class="sm">Falta 1</span>'; }
+  else rl.hidden = true;
+  const pr = $('#rvProg'); pr.classList.toggle('end', last && !p.stub);
+  pr.innerHTML = p.stub ? '' : Array.from({ length: p.pn }, (_, k) => `<i class="${k < p.pi ? 'done' : k === p.pi ? 'cur' : ''}"></i>`).join('');
   const ns = $('#rvNextSong'); ns.textContent = ''; ns.classList.toggle('last', !nextSongId);
   const k = document.createElement('span'); k.textContent = nextSongId ? 'Próxima música' : 'Fim do repertório';
   ns.append(k);
