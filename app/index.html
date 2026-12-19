@@ -258,6 +258,14 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .raw.on{outline:3px solid var(--acc);outline-offset:2px}
 .pb.mk{border-color:var(--c);color:var(--c)}
 .pb.cmk{color:#1d4ed8;border-color:#93b4f5}
+.ced.mk #pDia,.ced.mk #pMod,.ced.mk #pRoot,.ced.mk #pRec{display:none}
+.ced:not(.mk) #pSec,.ced:not(.mk) #pCm{display:none}
+.slot{display:none}
+.ced.mk .slot{display:flex;align-items:center;width:100%;min-height:28px;margin:2px 0 6px;padding:0 10px;border:2px dashed var(--line);border-radius:8px;background:none;color:var(--mute);font:700 14px -apple-system,system-ui,sans-serif;cursor:pointer}
+.ced.mk .slot.on{border:2px solid var(--acc);background:var(--ld14);color:var(--acc);min-height:38px}
+.ced.mk .cl{cursor:pointer}
+.ced.mk .chip,.ced.mk .crow{pointer-events:none}
+.ced.mk .raw.h,.ced.mk .raw.cmk{background:var(--ld9);padding:4px 8px;display:inline-block}
 .cpal{border-top:1px solid var(--line);background:var(--panel);padding:8px max(3vw,10px) calc(8px + env(safe-area-inset-bottom));display:grid;gap:6px;max-height:46vh;overflow:auto}
 .prow{display:flex;gap:6px;overflow-x:auto;align-items:center;scrollbar-width:none}
 .prow::-webkit-scrollbar{display:none}
@@ -274,6 +282,7 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 <div class="ced" id="ced" hidden role="dialog" aria-label="Cifrar">
   <div class="cbar">
     <h2>Cifrar</h2>
+    <div class="seg" role="group" aria-label="O que editar"><button id="cModeCh" aria-pressed="true">Acordes</button><button id="cModeMk" aria-pressed="false">Marcações</button></div>
     <label>Tom <select id="cTom" aria-label="Tom da música"></select></label>
     <button class="btn" id="cDn" title="Descer meio tom">−½</button>
     <button class="btn" id="cUp" title="Subir meio tom">+½</button>
@@ -813,21 +822,22 @@ function transposeName(n, st, key){ const c = splitChord(n); if (!c || !parseCho
 function snap(){ ced.undo.push(JSON.stringify({ lines: ced.lines, key: ced.key })); if (ced.undo.length > 80) ced.undo.shift(); }
 function selChord(){ const s = ced.sel; if (!s || s.ci == null) return null; return ced.lines[s.li].chords[s.ci]; }
 function cedRender(){
+  const slot = li => `<button class="slot${ced.sel && ced.sel.ins && ced.sel.li === li ? ' on' : ''}" data-ins="${li}">${ced.sel && ced.sel.ins && ced.sel.li === li ? '＋ a marcação entra aqui' : '＋'}</button>`;
   cBody.innerHTML = ced.lines.map((L, li) => {
-    if (L.t === 'raw') { const h = HDR.test(L.s), cm = /^\s*\{[^}]*\}\s*$/.test(L.s), on = ced.sel && ced.sel.raw && ced.sel.li === li; return `<div class="raw${h ? ' h' : ''}${cm ? ' cmk' : ''}${on ? ' on' : ''}" data-li="${li}"${h ? ` style="--c:${colorOf((L.s.match(HDR) || [])[1])}"` : ''}>${esc(L.s) || '&nbsp;'}</div>`; }
+    if (L.t === 'raw') { const h = HDR.test(L.s), cm = /^\s*\{[^}]*\}\s*$/.test(L.s), on = ced.sel && ced.sel.raw && ced.sel.li === li; return (L.s.trim() ? slot(li) : '') + `<div class="raw${h ? ' h' : ''}${cm ? ' cmk' : ''}${on ? ' on' : ''}" data-li="${li}" data-row="${li}"${h ? ` style="--c:${colorOf((L.s.match(HDR) || [])[1])}"` : ''}>${esc(L.s) || '&nbsp;'}</div>`; }
     const s = ced.sel && ced.sel.li === li ? ced.sel : null;
     const chips = L.chords.map((c, ci) => `<span class="chip${s && s.ci === ci ? ' sel' : ''}" data-li="${li}" data-ci="${ci}" style="left:${c.pos}ch">${esc(c.name)}</span>`).join('');
     const n = Math.max(L.text.length + 6, ...L.chords.map(c => c.pos + c.name.length + 1));
     let t = ''; for (let p = 0; p < n; p++) { const ch = L.text[p]; t += `<span data-li="${li}" data-p="${p}"${ch === undefined ? ' class="ex' + (s && s.ci == null && s.pos === p ? ' cur' : '') + '"' : (s && s.ci == null && s.pos === p ? ' class="cur"' : '')}>${ch === undefined ? '·' : esc(ch)}</span>`; }
-    return `<div class="cl"><div class="crow">${chips}</div><div class="trow">${t}</div></div>`;
-  }).join('') || '<p class="hint">Cole a letra na caixa de texto e abra o editor de novo.</p>';
+    return slot(li) + `<div class="cl" data-row="${li}"><div class="crow">${chips}</div><div class="trow">${t}</div></div>`;
+  }).join('') + (ced.lines.length ? slot(ced.lines.length) : '') || '<p class="hint">Cole a letra na caixa de texto e abra o editor de novo.</p>';
   cedPal();
 }
 function btn(label, attrs, cls = ''){ return `<button class="pb ${cls}" ${attrs}>${esc(label)}</button>`; }
 function cedPal(){
   const c = selChord(), info = $('#cInfo');
-  if (!ced.sel) info.textContent = 'Toque na sílaba (ou duas vezes acima dela) para pôr um acorde. Segure e arraste para mover; segure parado para apagar. Para marcar partes e comentários, toque numa linha e use Parte/Comentário.';
-  else if (ced.sel.raw) info.textContent = (isMark(ced.lines[ced.sel.li].s) || HDR.test(ced.lines[ced.sel.li].s)) ? 'Marcação selecionada: troque por outra ou apague.' : 'Linha selecionada: escolha uma parte ou um comentário para pôr acima dela.';
+  if (ced.mode === 'mk') info.textContent = !ced.sel ? 'Toque num ＋ (ou numa linha da letra) para escolher onde a marcação entra. Toque numa marcação já feita para trocar ou apagar.' : ced.sel.ins ? 'Agora escolha abaixo a parte ou o comentário.' : 'Marcação selecionada: escolha outra para trocar, ou apague.';
+  else if (!ced.sel) info.textContent = 'Toque na sílaba (ou duas vezes acima dela) para pôr um acorde. Segure e arraste para mover; segure parado para apagar.';
   else if (c) info.innerHTML = `Acorde <b>${esc(c.name)}</b>: troque, ajuste ou mova.`;
   else info.innerHTML = `Escolha o acorde para a posição marcada.`;
   $('#pDia').innerHTML = '<b>Do tom</b>' + diatonic(ced.key).map(n => btn(n, `data-ch="${esc(n)}"`, 'dia')).join('');
@@ -838,25 +848,29 @@ function cedPal(){
     + btn('Escrever…', `data-typ="1"${ced.sel ? '' : ' disabled'}`, 'mod') + btn('Apagar', `data-del="1"${c ? '' : ' disabled'}`, 'mod');
   const roots = [...new Set(Array.from({ length: 12 }, (_, i) => spell(NI(ced.key.replace(/m$/, '')) + i, ced.key)))];
   $('#pRoot').innerHTML = `<b>${ced.bassPick ? 'Baixo' : 'Notas'}</b>` + (ced.bassPick ? btn('sem', 'data-bn=""', 'mod') : '') + roots.map(n => btn(n, ced.bassPick ? `data-bn="${n}"` : `data-ch="${n}"`, ced.bassPick ? 'dia' : '')).join('');
-  const s0 = ced.sel, mk0 = s0 && s0.raw && (isMark(ced.lines[s0.li].s) || HDR.test(ced.lines[s0.li].s));
-  $('#pSec').innerHTML = !s0 ? '' : '<b>Parte</b>' + LABELS.map(t => `<button class="pb mod mk" data-sec="${esc(t)}" style="--c:${colorOf(t)}">${esc(t)}</button>`).join('') + btn('Outra…', 'data-secx="1"', 'mod') + (mk0 ? btn('Apagar marcação', 'data-rmk="1"', 'mod') : '');
-  $('#pCm').innerHTML = !s0 ? '' : '<b>Coment.</b>' + COMMENTS.map(t => btn('» ' + t, `data-cm="${esc(t)}"`, 'mod cmk')).join('') + btn('Outro…', 'data-cmx="1"', 'mod');
+  const s0 = ced.sel && (ced.sel.ins || ced.sel.raw) ? ced.sel : null, mk0 = s0 && s0.raw, dis = s0 ? '' : ' disabled';
+  $('#pSec').innerHTML = '<b>Parte</b>' + LABELS.map(t => `<button class="pb mod mk" data-sec="${esc(t)}" style="--c:${colorOf(t)}"${dis}>${esc(t)}</button>`).join('') + btn('Outra…', 'data-secx="1"' + dis, 'mod') + (mk0 ? btn('Apagar marcação', 'data-rmk="1"', 'mod') : '');
+  $('#pCm').innerHTML = '<b>Coment.</b>' + COMMENTS.map(t => btn('» ' + t, `data-cm="${esc(t)}"` + dis, 'mod cmk')).join('') + btn('Outro…', 'data-cmx="1"' + dis, 'mod');
   $('#pRec').innerHTML = ced.recent.length ? '<b>Recentes</b>' + ced.recent.map(n => btn(n, `data-ch="${esc(n)}"`)).join('') : '';
 }
 function useRecent(n){ ced.recent = [n, ...ced.recent.filter(x => x !== n)].slice(0, 10); }
 const isMark = s => /^\s*\[[^\]]*\]\s*$/.test(s) || /^\s*\{[^}]*\}\s*$/.test(s);
-function putMark(txt){ // parte [..] ou comentário {..}: acima da linha marcada, ou no lugar da marcação marcada
+function putMark(txt){ // ins: entra no ＋ escolhido; raw: troca a marcação escolhida
   const s = ced.sel; if (!s) return; snap();
+  if (s.ins) { ced.lines.splice(s.li, 0, { t: 'raw', s: txt }); ced.sel = null; cedRender(); $('#cInfo').textContent = 'Pronto. Toque em outro ＋ para continuar, ou em Salvar.'; return; }
   const L = ced.lines[s.li];
-  if (s.raw && txt[0] === '[' && HDR.test(L.s)) { const r = L.s.match(HDR)[2].trim(); L.s = txt + (r ? ' ' + r : ''); }
-  else if (s.raw && isMark(L.s)) L.s = txt;
-  else {
-    const prev = ced.lines[s.li - 1];
-    if (txt[0] === '[' && prev && prev.t === 'raw' && /^\s*\[[^\]]*\]\s*$/.test(prev.s)) prev.s = txt;
-    else { ced.lines.splice(s.li, 0, { t: 'raw', s: txt }); s.li++; }
-  }
+  if (txt[0] === '[' && HDR.test(L.s)) { const r = L.s.match(HDR)[2].trim(); L.s = txt + (r ? ' ' + r : ''); }
+  else L.s = txt;
+  ced.sel = null; cedRender();
+}
+function cedMode(m){
+  ced.mode = m; ced.sel = null; ced.bassPick = false;
+  cedEl.classList.toggle('mk', m === 'mk');
+  $('#cModeCh').setAttribute('aria-pressed', m !== 'mk'); $('#cModeMk').setAttribute('aria-pressed', m === 'mk');
   cedRender();
 }
+$('#cModeCh').addEventListener('click', () => cedMode('ch'));
+$('#cModeMk').addEventListener('click', () => cedMode('mk'));
 function askMark(kind){
   const info = $('#cInfo');
   info.innerHTML = `<input id="cMk" style="min-height:40px;font:16px -apple-system,system-ui,sans-serif;width:14em;border-radius:8px;border:1px solid var(--line);padding:0 8px" placeholder="${kind === 'sec' ? 'Nome da parte' : 'Comentário'}"> <button class="pb mod" id="cMkOk">OK</button>`;
@@ -865,7 +879,7 @@ function askMark(kind){
   $('#cMkOk').onclick = ok; inp.onkeydown = ev => { if (ev.key === 'Enter') ok(); if (ev.key === 'Escape') cedPal(); };
 }
 function putChord(name){
-  const s = ced.sel; if (!s || s.raw) return;
+  const s = ced.sel; if (!s || s.raw || s.ins) return;
   const L = ced.lines[s.li]; snap();
   if (s.ci != null) { L.chords[s.ci].name = name; }
   else {
@@ -877,10 +891,14 @@ function putChord(name){
 }
 cBody.addEventListener('click', e => {
   if (skipClick) { skipClick = false; return; }
+  if (ced.mode === 'mk') { // modo Marcações: escolher onde entra, ou uma marcação para trocar
+    const sl = e.target.closest('.slot'); if (sl) { ced.sel = { li: +sl.dataset.ins, ins: true }; return cedRender(); }
+    const rw = e.target.closest('.raw[data-li]'); if (rw && HDR.test(ced.lines[+rw.dataset.li].s) || rw && isMark(ced.lines[+rw.dataset.li].s)) { ced.sel = { li: +rw.dataset.li, raw: true }; return cedRender(); }
+    const ln = e.target.closest('.cl'); if (ln) { ced.sel = { li: +ln.dataset.row, ins: true }; return cedRender(); }
+    return;
+  }
   const chip = e.target.closest('.chip');
   if (chip) { ced.sel = { li: +chip.dataset.li, ci: +chip.dataset.ci }; ced.bassPick = false; return cedRender(); }
-  const rw = e.target.closest('.raw[data-li]');
-  if (rw) { ced.sel = { li: +rw.dataset.li, raw: true }; ced.bassPick = false; return cedRender(); }
   const sp = e.target.closest('.trow span'); if (!sp) return;
   const li = +sp.dataset.li, p = +sp.dataset.p, L = ced.lines[li];
   const ci = L.chords.findIndex(c => c.pos === p);
@@ -897,6 +915,7 @@ function dragTarget(x, y){
 }
 cBody.addEventListener('pointerdown', e => {
   skipClick = false;
+  if (ced.mode === 'mk') return;
   const chip = e.target.closest('.chip'); if (!chip || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const r = chip.getBoundingClientRect(), sp = chip.closest('.cl').querySelector('.trow span');
   const cw = sp ? sp.getBoundingClientRect().width : 10;
@@ -960,7 +979,7 @@ function crowAdd(crow, x){
   if (ci < 0) openTyping(e => e, matchMedia('(pointer:fine)').matches);
 }
 cBody.addEventListener('pointerdown', e => {
-  const crow = e.target.closest('.crow'); if (!crow || e.target.closest('.chip')) { lastTap.t = 0; return; }
+  const crow = e.target.closest('.crow'); if (!crow || e.target.closest('.chip') || ced.mode === 'mk') { lastTap.t = 0; return; }
   const now = Date.now();
   if (now - lastTap.t < 500 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 32) {
     lastTap.t = 0; e.preventDefault();
@@ -1031,7 +1050,7 @@ function openCed(text, target){ // target: música da revista que está sendo ed
   $('#cDone').textContent = target ? 'Salvar' : 'Concluir';
   $('#cTom').innerHTML = KEYS.map(k => `<option${k === ced.key ? ' selected' : ''}>${k}</option>`).join('');
   if (!KEYS.includes(ced.key)) { ced.key = 'C'; $('#cTom').value = 'C'; }
-  cedEl.hidden = false; document.body.style.overflow = 'hidden'; cedRender();
+  cedEl.hidden = false; document.body.style.overflow = 'hidden'; cedMode('ch');
 }
 
 /* ---------- PDF ---------- */
@@ -1477,7 +1496,7 @@ $('#rvEdit').addEventListener('click', () => {
   const p = rpages[ridx]; if (!p) return; const sg = songs.get(p.id); if (!sg) return;
   openCed(sg.text, { id: p.id, key: { id: p.id, bi: p.bi, k: p.key } });
   const b = parse(sg.text).blocks[p.bi], start = b ? b.start : 0;
-  const li = ced.lines.findIndex(L => L.src >= start), el = li > 0 && cBody.children[li];
+  const li = ced.lines.findIndex(L => L.src >= start), el = li > 0 && cBody.querySelector(`[data-row="${li}"]`);
   cBody.scrollTop = 0; if (el) el.scrollIntoView({ block: 'start' });
 });
 // navegar entre músicas sem passar página por página
