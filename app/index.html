@@ -206,6 +206,11 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
 .rlast.ult{background:#ff1f45;box-shadow:0 0 18px rgba(255,31,69,.85);animation:rpulse 1s ease-in-out infinite alternate}
 @keyframes rpulse{from{transform:scale(1);box-shadow:0 0 8px rgba(255,31,69,.6)}to{transform:scale(1.07);box-shadow:0 0 26px rgba(255,31,69,1)}}
 .rlast .sm{display:none}
+#rvEdit{background:var(--acc2);border-color:var(--acc2);color:#fff}
+#rvEdit .sm{display:none}
+.rbar .song{min-width:24%}
+.rbar .rmode,.rbar .rclose{flex:none}.rbar .nextsong{min-width:0}
+@media(max-width:600px){#rvEdit .lg{display:none}#rvEdit .sm{display:inline;font-size:18px}.rbar .nextsong{display:none}}
 @media(max-width:600px){.rlast .lg{display:none}.rlast .sm{display:inline}.rlast{padding:5px 8px;font-size:12px}}
 .rtrack{position:relative;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .rtrack::-webkit-scrollbar{display:none}
@@ -284,7 +289,7 @@ textarea{width:100%;min-height:44vh;resize:vertical;border:1px solid var(--line)
     <button class="song" id="rvSongBtn" aria-haspopup="dialog" title="Ver todas as músicas"><b><span id="rvSong"></span> <span class="caret">▾</span></b><span id="rvSongPos"></span></button>
     <span class="rlast" id="rvLast" hidden></span>
     <button class="nextsong" id="rvNextSong" title="Ir para a próxima música"></button>
- <button class="rmode" id="rvEdit" title="Editar e mover os acordes desta música">✎ Editar</button>
+ <button class="rmode" id="rvEdit" title="Editar e mover os acordes desta música" aria-label="Editar cifra"><span class="lg">✎ Editar</span><span class="sm">✎</span></button>
  <button class="rmode" id="rvMode" title="Trocar entre notas do baixo e cifra original">Baixo</button>
     <button class="rclose" id="rvClose" aria-label="Fechar revista"><span class="lg">Fechar</span><span class="sm">✕</span></button>
     <div class="rprog" id="rvProg" aria-hidden="true"></div>
